@@ -1,0 +1,9 @@
+{
+  "name": "Project Alpha (synthetic sample data center, USA)",
+  "note": "All vendors, prices, people and emails are synthetic and created for this hackathon.",
+  "start_date": "2026-11-20",
+  "packages": {
+    "switchgear": {"budget_usd": 400000, "required_on_site": "2027-03-15", "spec": "spec_switchgear.json", "award_by": "2026-12-01"}
+  },
+  "pm_email": "pm@alpha-sample.test"
+}

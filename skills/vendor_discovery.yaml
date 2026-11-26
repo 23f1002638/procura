@@ -1,0 +1,8 @@
+name: vendor_discovery
+title: Vendor discovery (mock)
+description: MOCK specialist. Returns a labelled sample list of candidate vendors from the project vendor list. Stands in for a Track 3 discovery agent.
+keywords: [find vendor, new supplier, discover, alternative supplier]
+inputs: {package: "package name"}
+outputs: "candidate vendors (sample data, labelled mock)"
+action_class: read
+mock: true

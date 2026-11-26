@@ -1,0 +1,7 @@
+name: schedule_check
+title: Schedule check
+description: Compares delivery dates and late submittals with the project schedule and flags what puts it at risk.
+keywords: [schedule, late, delay, risk, delivery, date, deadline, overdue, ordered by]
+inputs: {mode: "bids | submittals"}
+outputs: "items at risk, with days of slack and the schedule activity affected"
+action_class: read

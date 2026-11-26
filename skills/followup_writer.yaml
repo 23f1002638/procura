@@ -1,0 +1,7 @@
+name: followup_writer
+title: Follow-up writer
+description: Finds overdue items in the submittal log, drafts chase emails to vendors and proposes sending them (needs approval).
+keywords: [chase, follow up, follow-up, remind, email, vendor, submittal, overdue, late]
+inputs: {days_late: "minimum days late, default 7"}
+outputs: "draft emails, each proposed as an action awaiting approval"
+action_class: irreversible

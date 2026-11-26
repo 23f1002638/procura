@@ -1,0 +1,53 @@
+"""Loads the project's files (mailbox, logs, schedule, bids, spec). Read-only."""
+from __future__ import annotations
+
+import csv
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+
+class Project:
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+        self.meta = self._json("project.json")
+
+    def _json(self, name: str):
+        return json.loads((self.root / name).read_text())
+
+    def _csv(self, name: str) -> list[dict]:
+        with open(self.root / name, newline="") as f:
+            return list(csv.DictReader(f))
+
+    def today(self, sim_day: int = 0) -> date:
+        return date.fromisoformat(self.meta["start_date"]) + timedelta(days=sim_day)
+
+    def package(self, name: str) -> dict:
+        return self.meta["packages"][name]
+
+    def bids(self, package: str) -> list[dict]:
+        out = []
+        for p in sorted((self.root / "bids").glob("*.json")):
+            b = json.loads(p.read_text())
+            if b.get("package") == package:
+                out.append(b)
+        return out
+
+    def spec(self, package: str) -> dict:
+        return self._json(self.package(package)["spec"])
+
+    def submittals(self) -> list[dict]:
+        return self._csv("submittals.csv")
+
+    def schedule(self) -> list[dict]:
+        return self._csv("schedule.csv")
+
+    def mailbox(self) -> list[dict]:
+        return self._json("mailbox.json")
+
+    def events_script(self) -> list[dict]:
+        p = self.root / "events.json"
+        return json.loads(p.read_text()) if p.exists() else []
+
+    def has(self, name: str) -> bool:
+        return (self.root / name).exists()

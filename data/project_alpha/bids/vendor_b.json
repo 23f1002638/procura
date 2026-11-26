@@ -1,0 +1,9 @@
+{"vendor": "Vendor B (sample)", "file": "VendorB_quote.pdf", "package": "switchgear",
+ "lines": [{"desc": "LV switchgear lineup, 6 sections", "qty": 1, "unit_usd": 331000, "page": 1},
+           {"desc": "Startup and testing", "qty": 1, "unit_usd": 9000, "page": 1},
+           {"desc": "Freight to site", "qty": 1, "unit_usd": 7000, "page": 1}],
+ "freight_included": true, "freight_estimate_usd": 0,
+ "exclusions": [],
+ "delivery_weeks": 13,
+ "offered": {"voltage_v": 480, "main_bus_a": 4000, "sccr_ka": 65, "ul_listed": true, "warranty_months": 24},
+ "offered_page": 2}

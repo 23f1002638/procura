@@ -1,0 +1,7 @@
+name: spec_compliance
+title: Spec compliance
+description: Checks each mandatory spec requirement against what each vendor offers. Marks complies, deviates or missing, citing both documents.
+keywords: [spec, specification, comply, compliance, submittal, rating, requirement, verify, check, order, package]
+inputs: {package: "package name"}
+outputs: "compliance matrix per vendor with sources"
+action_class: read

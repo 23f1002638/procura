@@ -1,0 +1,10 @@
+{
+  "doc": "Spec section 26 23 00 - Low-Voltage Switchgear (synthetic)",
+  "requirements": [
+    {"id": "R1", "clause": "2.1.A", "field": "voltage_v", "op": "eq", "value": 480, "mandatory": true, "text": "Rated 480 V, 3-phase"},
+    {"id": "R2", "clause": "2.1.B", "field": "main_bus_a", "op": "gte", "value": 4000, "mandatory": true, "text": "Main bus at least 4000 A"},
+    {"id": "R3", "clause": "2.3.B", "field": "sccr_ka", "op": "gte", "value": 65, "mandatory": true, "text": "Short-circuit rating at least 65 kA"},
+    {"id": "R4", "clause": "2.4.A", "field": "ul_listed", "op": "eq", "value": true, "mandatory": true, "text": "UL 1558 listed"},
+    {"id": "R5", "clause": "3.2.C", "field": "warranty_months", "op": "gte", "value": 24, "mandatory": false, "text": "Warranty at least 24 months"}
+  ]
+}

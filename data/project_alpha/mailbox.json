@@ -1,0 +1,4 @@
+[
+ {"id": "M-001", "date": "2026-11-03", "from": "submittals@coolco-sample.test", "subject": "CH-1 shop drawings", "body": "We expect to send the CH-1 drawings next week."},
+ {"id": "M-002", "date": "2026-11-12", "from": "sales@airflow-sample.test", "subject": "CRAH product data attached", "body": "Please find the CRAH product data attached."}
+]

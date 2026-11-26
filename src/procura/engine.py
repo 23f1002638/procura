@@ -1,0 +1,234 @@
+"""The conductor: runs jobs step by step, saves state after each step,
+asks for approval before irreversible actions, handles events over simulated
+days, and resumes after a restart without repeating anything.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import planner
+from .models import EvidenceState as ES, Finding, Result, Source
+from .project import Project
+from .registry import Registry
+from .specialists import SPECIALISTS, Ctx
+from .store import Store, now
+
+MAX_ATTEMPTS = 3
+
+
+class Engine:
+    def __init__(self, project_dir: str | Path, skills_dir: str | Path, db_path: str | Path,
+                 outbox_path: str | Path | None = None):
+        self.project = Project(project_dir)
+        self.registry = Registry(skills_dir)
+        self.store = Store(db_path)
+        self.outbox = Path(outbox_path or Path(db_path).with_suffix(".outbox.jsonl"))
+        self._fail_budget: dict[str, int] = {}   # injected tool failures from events
+
+    # ------------------------------------------------------------ jobs
+    def start_job(self, text: str) -> dict:
+        brief, steps = planner.plan(text, self.registry)
+        jid = self.store.create_job(text, brief)
+        for i, s in enumerate(steps):
+            self.store.add_step(jid, i, s["skill"], s["goal"], s.get("inputs", {}))
+        self.store.log("planner", "plan_made", {"steps": [s["skill"] for s in steps]}, jid)
+        self.store.set_job(jid, status="awaiting_brief_confirmation")
+        return self.status(jid)
+
+    def confirm_brief(self, jid: str) -> dict:
+        self.store.set_job(jid, status="running")
+        self.store.log("human", "brief_confirmed", None, jid)
+        return self.run(jid)
+
+    def status(self, jid: str) -> dict:
+        job = self.store.job(jid)
+        steps = self.store.steps(jid)
+        return {
+            "job_id": jid, "status": job["status"], "brief": job["brief"], "sim_day": job["sim_day"],
+            "steps": [{"seq": s["seq"], "skill": s["skill"], "goal": s["goal"], "status": s["status"],
+                       "attempts": s["attempts"]} for s in steps],
+            "pending_approvals": [{"action_id": a["id"], "kind": a["kind"], "payload": a["payload"]}
+                                  for a in self.store.actions(jid, "pending_approval")],
+            "open_conflicts": [c for c in self.store.conflicts(jid) if c["status"] == "open"],
+        }
+
+    # ------------------------------------------------------------ the loop
+    def run(self, jid: str) -> dict:
+        """Run every step that is not finished. Safe to call again after a restart."""
+        job = self.store.job(jid)
+        if job["status"] == "awaiting_brief_confirmation":
+            return self.status(jid)
+        self._handle_events(jid)
+        state = {s["skill"]: s["result"] for s in self.store.steps(jid) if s["status"] == "done"}
+        for s in self.store.steps(jid):
+            if s["status"] in ("done", "waiting", "blocked"):
+                if s["status"] in ("waiting", "blocked"):
+                    break           # later steps depend on this one
+                continue
+            ctx = Ctx(self.project, self.project.today(job["sim_day"]), jid, s["id"], state)
+            res = self._run_step(ctx, s)
+            if res is None:
+                break               # failed for now; will retry next run
+            res.job_id = jid
+            status = self._after_step(jid, s, res)
+            self.store.set_step(s["id"], status=status, result=res.model_dump(mode="json"))
+            self.store.log(s["skill"], "step_finished", {"step": s["seq"], "status": status,
+                                                         "confidence": res.confidence}, jid)
+            if status != "done":
+                break
+            state[s["skill"]] = res.model_dump(mode="json")
+        self._refresh_job_status(jid)
+        return self.status(jid)
+
+    def _run_step(self, ctx: Ctx, s: dict) -> Result | None:
+        self.store.set_step(s["id"], status="running", attempts=s["attempts"] + 1)
+        self.store.log("conductor", "call_specialist", {"skill": s["skill"], "inputs": s["inputs"]}, ctx.job_id)
+        try:
+            if self._fail_budget.get(s["skill"], 0) > 0:
+                self._fail_budget[s["skill"]] -= 1
+                raise RuntimeError(f"simulated tool failure in {s['skill']}")
+            if s["skill"].startswith("_"):
+                return getattr(self, s["skill"])(ctx, s["inputs"])
+            return SPECIALISTS[s["skill"]](ctx, s["inputs"])
+        except Exception as e:
+            attempts = s["attempts"] + 1
+            final = attempts >= MAX_ATTEMPTS
+            self.store.set_step(s["id"], status="failed" if final else "pending")
+            self.store.log("conductor", "step_error", {"skill": s["skill"], "error": str(e),
+                                                       "attempt": attempts, "will_retry": not final}, ctx.job_id)
+            if not final:
+                return self._run_step(ctx, {**s, "attempts": attempts})
+            return None
+
+    def _after_step(self, jid: str, s: dict, res: Result) -> str:
+        # Follow-up writer: every draft becomes an approval request (idempotent).
+        if s["skill"] == "followup_writer":
+            for d in res.data.get("drafts", []):
+                self.store.propose_action(jid, s["id"], d["idem_key"], "send_email", "irreversible", d)
+        if res.status == "blocked":
+            return "blocked"
+        if res.needs_human:
+            return "waiting"
+        return "done"
+
+    def _refresh_job_status(self, jid: str):
+        steps = self.store.steps(jid)
+        pending = self.store.actions(jid, "pending_approval")
+        if any(s["status"] == "blocked" for s in steps):
+            st = "blocked"
+        elif pending or any(s["status"] == "waiting" for s in steps):
+            st = "waiting_on_human"
+        elif any(s["status"] == "failed" for s in steps):
+            st = "failed"
+        elif all(s["status"] == "done" for s in steps):
+            st = "done"
+        else:
+            st = "running"
+        self.store.set_job(jid, status=st)
+
+    # ------------------------------------------------------------ internal steps
+    def _verify_award(self, ctx: Ctx, inputs: dict) -> Result:
+        """Cross-check specialists. Disagreements become conflicts, never averages."""
+        ranking = (ctx.state.get("bid_compare") or {}).get("data", {}).get("ranking", [])
+        matrix = (ctx.state.get("spec_compliance") or {}).get("data", {}).get("matrix", {})
+        sched = (ctx.state.get("schedule_check") or {}).get("data", {})
+        if not ranking or not matrix:
+            return Result(step="_verify_award", status="needs_human", confidence=0.0,
+                          findings=[Finding(text="Missing specialist results; cannot verify", state=ES.MISSING)]).finalize()
+        findings, eligible = [], []
+        for r in ranking:
+            v = r["vendor"]
+            ok_spec = matrix.get(v, {}).get("passes_mandatory", False)
+            ok_time = sched.get(v, {}).get("on_time", False)
+            ok_budget = r["within_budget"]
+            if r["rank"] == 1 and not (ok_spec and ok_time and ok_budget):
+                why = [x for x, ok in (("fails a mandatory spec item", ok_spec), ("arrives late", ok_time),
+                                       ("over budget", ok_budget)) if not ok]
+                cid = self.store.open_conflict(ctx.job_id, f"Cheapest bid {v} {' and '.join(why)}",
+                                               {"vendor": v, "bid_rank": 1, "spec_ok": ok_spec, "on_time": ok_time})
+                findings.append(Finding(text=f"Conflict {cid}: bid comparison ranks {v} first, but it {' and '.join(why)}",
+                                        state=ES.CONTRADICTED, severity="high",
+                                        sources=[Source(type="bid", ref=r["file"])]))
+            if ok_spec and ok_time and ok_budget:
+                eligible.append(r)
+        if not eligible:
+            return Result(step="_verify_award", status="blocked", confidence=0.9, findings=findings,
+                          needs_human=True, next_action="No vendor passes spec, schedule and budget. Re-bid or relax a constraint.")
+        pick = eligible[0]
+        findings.append(Finding(text=f"Recommend {pick['vendor']}: lowest true cost (${pick['true_total_usd']:,}) "
+                                     f"that passes every mandatory spec item and arrives on time",
+                                sources=[Source(type="bid", ref=pick["file"])]))
+        return Result(step="_verify_award", confidence=0.85, findings=findings,
+                      data={"recommended": pick, "eligible": [e["vendor"] for e in eligible]})
+
+    def _propose_award(self, ctx: Ctx, inputs: dict) -> Result:
+        rec = (ctx.state.get("_verify_award") or {}).get("data", {}).get("recommended")
+        if not rec:
+            return Result(step="_propose_award", status="blocked", needs_human=True, confidence=0.0)
+        payload = {"vendor": rec["vendor"], "package": inputs.get("package"), "amount_usd": rec["true_total_usd"],
+                   "source": rec["file"]}
+        aid, _ = self.store.propose_action(ctx.job_id, ctx.step_id, f"po:{ctx.job_id}:{inputs.get('package')}",
+                                           "issue_purchase_order", "irreversible", payload)
+        return Result(step="_propose_award", confidence=0.9, data={"action_id": aid, **payload},
+                      next_action=f"Approve purchase order {aid} for {rec['vendor']}")
+
+    def _missing_skill(self, ctx: Ctx, inputs: dict) -> Result:
+        return Result(step="_missing_skill", status="needs_human", confidence=0.0,
+                      findings=[Finding(text="I don't have a skill for this job yet. Closest skills: "
+                                             + (", ".join(inputs.get("closest") or []) or "none"), state=ES.MISSING)],
+                      next_action="Add a skill to the registry, or tell me how to break this job down").finalize()
+
+    # ------------------------------------------------------------ approvals
+    def approve(self, aid: str, approver: str = "pm", approve: bool = True) -> dict:
+        a = self.store.action(aid)
+        if not a:
+            raise KeyError(aid)
+        if a["status"] != "pending_approval":
+            self.store.log("procura", "approval_ignored", {"action_id": aid, "status": a["status"]}, a["job_id"])
+            return a
+        self.store.set_action(aid, status="approved" if approve else "rejected", approved_by=approver)
+        self.store.log("human", "approved" if approve else "rejected", {"action_id": aid, "by": approver}, a["job_id"])
+        if approve:
+            self._execute(aid)
+        self.run(a["job_id"])
+        return self.store.action(aid)
+
+    def _execute(self, aid: str):
+        """Executes an approved action exactly once."""
+        a = self.store.action(aid)
+        if a["status"] != "approved" or a["executed_at"]:
+            return
+        with open(self.outbox, "a") as f:
+            f.write(json.dumps({"action_id": aid, "kind": a["kind"], "payload": a["payload"], "at": now()}) + "\n")
+        self.store.set_action(aid, status="executed", executed_at=now())
+        self.store.log("procura", "action_executed", {"action_id": aid, "kind": a["kind"]}, a["job_id"])
+
+    # ------------------------------------------------------------ events / days
+    def send_event(self, kind: str, payload: dict, job_id: str | None = None) -> str:
+        return self.store.add_event(kind, payload, job_id)
+
+    def _handle_events(self, jid: str):
+        for e in self.store.pending_events(jid):
+            k, p = e["kind"], e["payload"]
+            if k == "tool_failure":
+                self._fail_budget[p["skill"]] = self._fail_budget.get(p["skill"], 0) + int(p.get("times", 1))
+            elif k in ("date_slipped", "reply_received", "new_document"):
+                # Re-run only the checks this event affects.
+                for s in self.store.steps(jid):
+                    if s["skill"] == "schedule_check" and s["status"] == "done":
+                        self.store.set_step(s["id"], status="pending")
+                        self.store.log("conductor", "rerun_after_event", {"skill": s["skill"], "event": k}, jid)
+            self.store.mark_event(e["id"])
+
+    def advance_day(self) -> dict:
+        """Move every job forward one simulated day and replay that day's scripted events."""
+        jobs = [j for j in self.store.jobs() if j["status"] not in ("done", "awaiting_brief_confirmation")]
+        day = (max((j["sim_day"] for j in self.store.jobs()), default=0)) + 1
+        for ev in self.project.events_script():
+            if ev["day"] == day:
+                self.send_event(ev["kind"], ev["payload"])
+        for j in jobs:
+            self.store.set_job(j["id"], sim_day=day)
+            self.run(j["id"])
+        return {"sim_day": day, "jobs": [self.status(j["id"]) for j in jobs]}

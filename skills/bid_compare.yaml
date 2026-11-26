@@ -1,0 +1,7 @@
+name: bid_compare
+title: Bid comparison
+description: Lines up vendor bids for one package on a common scope, prices in exclusions (like freight), totals cost in code and ranks bids.
+keywords: [bid, bids, quote, quotes, price, cost, compare, award, level, budget, order, package]
+inputs: {package: "package name, e.g. switchgear"}
+outputs: "ranked bids with totals, exclusions and sources"
+action_class: read

@@ -1,0 +1,7 @@
+id,item,vendor,vendor_email,due_date,status,schedule_activity
+SUB-01,Chiller CH-1 shop drawings,Coolco (sample),submittals@coolco-sample.test,2026-11-02,open,A-110
+SUB-02,UPS-1 product data,PowerUp (sample),docs@powerup-sample.test,2026-11-06,open,A-140
+SUB-03,Generator GEN-1 shop drawings,GenWorks (sample),eng@genworks-sample.test,2026-11-18,open,A-150
+SUB-04,Busway product data,BusLine (sample),pm@busline-sample.test,2026-11-25,open,A-160
+SUB-05,CRAH units product data,AirFlow (sample),sales@airflow-sample.test,2026-11-10,received,A-120
+SUB-06,Fire alarm shop drawings,SafeAlarm (sample),docs@safealarm-sample.test,2026-11-05,open,A-190

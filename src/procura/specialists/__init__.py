@@ -1,0 +1,188 @@
+"""Specialist functions. Each takes (ctx, inputs) and returns a models.Result.
+
+ctx gives access to the project files, today's simulated date and the store.
+Maths is always done in code, never by the LLM.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Callable
+
+from ..models import EvidenceState as ES, Finding, Result, Source
+from ..project import Project
+
+
+@dataclass
+class Ctx:
+    project: Project
+    today: date
+    job_id: str
+    step_id: str
+    state: dict          # results of earlier steps in this job, by skill name
+
+
+def _sources_for_bid(b: dict, page: int | None = None, quote: str | None = None) -> Source:
+    return Source(type="bid", ref=b["file"], page=page, quote=quote)
+
+
+# ---------------------------------------------------------------- bid_compare
+def bid_compare(ctx: Ctx, inputs: dict) -> Result:
+    pkg = inputs.get("package", "switchgear")
+    bids = ctx.project.bids(pkg)
+    if not bids:
+        return Result(step="bid_compare", status="needs_human", confidence=0.0,
+                      findings=[Finding(text=f"No bids found for package '{pkg}'", state=ES.MISSING)]).finalize()
+    budget = ctx.project.package(pkg).get("budget_usd")
+    rows, findings = [], []
+    for b in bids:
+        base = sum(l["qty"] * l["unit_usd"] for l in b["lines"])
+        adders = []
+        if not b.get("freight_included"):
+            adders.append(("freight (excluded, estimated)", b.get("freight_estimate_usd", 0)))
+        for ex in b.get("exclusions", []):
+            if ex.get("estimate_usd"):
+                adders.append((ex["text"], ex["estimate_usd"]))
+            findings.append(Finding(text=f"{b['vendor']}: exclusion - {ex['text']}", state=ES.VERIFIED,
+                                    severity="medium", sources=[_sources_for_bid(b, ex.get("page"), ex["text"])]))
+        true_total = base + sum(a[1] for a in adders)
+        rows.append({"vendor": b["vendor"], "quoted_total_usd": base, "adders": adders,
+                     "true_total_usd": true_total, "delivery_weeks": b["delivery_weeks"],
+                     "within_budget": budget is None or true_total <= budget, "file": b["file"]})
+    rows.sort(key=lambda r: r["true_total_usd"])
+    for i, r in enumerate(rows, 1):
+        r["rank"] = i
+    findings.insert(0, Finding(
+        text=f"Lowest true cost: {rows[0]['vendor']} at ${rows[0]['true_total_usd']:,} (after pricing in exclusions)",
+        sources=[Source(type="bid", ref=rows[0]["file"])]))
+    return Result(step="bid_compare", confidence=0.95, findings=findings,
+                  data={"package": pkg, "budget_usd": budget, "ranking": rows}).finalize()
+
+
+# ------------------------------------------------------------ spec_compliance
+_OPS = {"eq": lambda a, b: a == b, "gte": lambda a, b: a is not None and a >= b,
+        "lte": lambda a, b: a is not None and a <= b}
+
+
+def spec_compliance(ctx: Ctx, inputs: dict) -> Result:
+    pkg = inputs.get("package", "switchgear")
+    spec, bids = ctx.project.spec(pkg), ctx.project.bids(pkg)
+    matrix, findings = {}, []
+    for b in bids:
+        offered, rows = b.get("offered", {}), []
+        for r in spec["requirements"]:
+            val = offered.get(r["field"])
+            if val is None:
+                state = ES.MISSING
+            elif _OPS[r["op"]](val, r["value"]):
+                state = ES.VERIFIED
+            else:
+                state = ES.CONTRADICTED
+            rows.append({"req": r["id"], "text": r["text"], "required": r["value"], "offered": val,
+                         "state": state.value, "mandatory": r["mandatory"]})
+            if state != ES.VERIFIED:
+                findings.append(Finding(
+                    text=f"{b['vendor']}: {r['text']} - offered {val}, required {r['value']}",
+                    state=state if r["mandatory"] else ES.PARTIAL,
+                    severity="high" if r["mandatory"] else "low",
+                    sources=[_sources_for_bid(b, b.get("offered_page")),
+                             Source(type="spec", ref=spec["doc"], clause=r["clause"], quote=r["text"])]))
+        passes = all(x["state"] == "verified" for x in rows if x["mandatory"])
+        matrix[b["vendor"]] = {"passes_mandatory": passes, "rows": rows}
+    # A vendor failing a requirement is a finding about that vendor, not doubt about this check.
+    res = Result(step="spec_compliance", confidence=0.95, findings=findings, data={"matrix": matrix})
+    return res
+
+
+# ------------------------------------------------------------- schedule_check
+def schedule_check(ctx: Ctx, inputs: dict) -> Result:
+    mode = inputs.get("mode", "bids")
+    sched = {a["id"]: a for a in ctx.project.schedule()}
+    findings, data = [], {}
+    if mode == "bids":
+        pkg = inputs.get("package", "switchgear")
+        p = ctx.project.package(pkg)
+        need = date.fromisoformat(p["required_on_site"])
+        award = max(ctx.today, date.fromisoformat(p.get("award_by", ctx.today.isoformat())))
+        for b in ctx.project.bids(pkg):
+            arrive = award + timedelta(weeks=b["delivery_weeks"])
+            slack = (need - arrive).days
+            data[b["vendor"]] = {"arrives": arrive.isoformat(), "slack_days": slack, "on_time": slack >= 0}
+            if slack < 0:
+                findings.append(Finding(
+                    text=f"{b['vendor']}: arrives {arrive}, {-slack} days after required-on-site {need}",
+                    state=ES.CONTRADICTED, severity="high",
+                    sources=[_sources_for_bid(b, None, f"{b['delivery_weeks']} weeks ARO"),
+                             Source(type="project", ref="project.json", quote=f"required_on_site {need}")]))
+    else:  # submittals
+        days_late = int(inputs.get("days_late", 7))
+        at_risk = []
+        for s in ctx.project.submittals():
+            if s["status"] != "open":
+                continue
+            late = (ctx.today - date.fromisoformat(s["due_date"])).days
+            if late < days_late:
+                continue
+            act = sched.get(s["schedule_activity"])
+            starts_in = (date.fromisoformat(act["start"]) - ctx.today).days if act else None
+            risk = act is not None and starts_in - int(act["float_days"]) < 21
+            at_risk.append({"submittal": s["id"], "days_late": late, "activity": s["schedule_activity"],
+                            "activity_starts_in_days": starts_in, "schedule_risk": risk})
+            if risk:
+                findings.append(Finding(
+                    text=f"{s['id']} ({s['item']}) is {late} days late; activity {act['id']} '{act['activity']}' "
+                         f"starts in {starts_in} days with {act['float_days']} days float",
+                    state=ES.VERIFIED, severity="high",
+                    sources=[Source(type="submittal_log", ref="submittals.csv", row=s["id"]),
+                             Source(type="schedule", ref="schedule.csv", row=act["id"])]))
+        data["late_submittals"] = at_risk
+    return Result(step="schedule_check", confidence=0.9, findings=findings, data=data)
+
+
+# ------------------------------------------------------------ followup_writer
+def followup_writer(ctx: Ctx, inputs: dict) -> Result:
+    days_late = int(inputs.get("days_late", 7))
+    drafts = []
+    for s in ctx.project.submittals():
+        if s["status"] != "open":
+            continue
+        late = (ctx.today - date.fromisoformat(s["due_date"])).days
+        if late < days_late:
+            continue
+        drafts.append({
+            "idem_key": f"chase:{s['id']}:{s['due_date']}",
+            "to": s["vendor_email"],
+            "subject": f"Overdue submittal {s['id']}: {s['item']}",
+            "body": (f"Hello,\n\nThe {s['item']} submittal ({s['id']}) was due on {s['due_date']} and is now "
+                     f"{late} days late. Please send it, or a firm date, by reply.\n\nThanks,\nProject Alpha team"),
+            "source": {"type": "submittal_log", "ref": "submittals.csv", "row": s["id"]},
+        })
+    return Result(step="followup_writer", confidence=0.9,
+                  findings=[Finding(text=f"Drafted {len(drafts)} chase emails",
+                                    sources=[Source(type="submittal_log", ref="submittals.csv")])],
+                  data={"drafts": drafts},
+                  next_action="Approve the chase emails" if drafts else None)
+
+
+# ---------------------------------------------------------------- mocks
+def vendor_discovery(ctx: Ctx, inputs: dict) -> Result:
+    vendors = [b["vendor"] for b in ctx.project.bids(inputs.get("package", "switchgear"))]
+    return Result(step="vendor_discovery", confidence=0.5,
+                  findings=[Finding(text="MOCK: returning vendors already in the project bid set", state=ES.PARTIAL)],
+                  data={"mock": True, "vendors": vendors}).finalize()
+
+
+def lead_time(ctx: Ctx, inputs: dict) -> Result:
+    return Result(step="lead_time", confidence=0.5,
+                  findings=[Finding(text="MOCK: sample range only, not a prediction", state=ES.PARTIAL)],
+                  data={"mock": True, "weeks_low": 12, "weeks_high": 26}).finalize()
+
+
+SPECIALISTS: dict[str, Callable[[Ctx, dict], Result]] = {
+    "bid_compare": bid_compare,
+    "spec_compliance": spec_compliance,
+    "schedule_check": schedule_check,
+    "followup_writer": followup_writer,
+    "vendor_discovery": vendor_discovery,
+    "lead_time": lead_time,
+}

@@ -1,0 +1,8 @@
+id,activity,start,finish,float_days
+A-110,Set chillers on roof,2026-12-08,2026-12-12,3
+A-120,Install CRAH units Hall A,2027-01-11,2027-01-22,15
+A-140,Install UPS-1,2026-12-14,2026-12-18,2
+A-150,Set generator GEN-1,2027-01-18,2027-01-20,20
+A-160,Install busway Hall A,2027-02-01,2027-02-12,25
+A-190,Fire alarm rough-in,2026-12-01,2026-12-20,0
+A-200,Energize switchgear,2027-03-22,2027-03-26,5

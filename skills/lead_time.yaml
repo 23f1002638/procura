@@ -1,0 +1,8 @@
+name: lead_time
+title: Lead time estimate (mock)
+description: MOCK specialist. Returns a labelled low-high lead time range from sample data. Stands in for a Track 3 prediction agent.
+keywords: [lead time, how long, arrive, eta]
+inputs: {package: "package name"}
+outputs: "lead time range in weeks (sample data, labelled mock)"
+action_class: read
+mock: true
