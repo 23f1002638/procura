@@ -17,6 +17,18 @@ pytest              # safety and behaviour tests
 
 Optional: copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` to let Claude plan jobs from the skill registry. Without a key, an offline planner is used.
 
+## Job workspace
+
+```bash
+procura ui          # opens http://localhost:8501
+```
+
+- **Jobs:** each job's brief, plan, step status, findings with source chips (hover a chip to see the exact quote), conflicts, bid and compliance tables.
+- **Approvals:** a mock WhatsApp phone. Nothing irreversible happens until you tap yes.
+- **Daily report:** done, blockers, next 24 hours, learnings, per job.
+- **Ledger:** every step, specialist call, approval, action and event.
+- Sidebar: start demo jobs or your own, **Next day** to simulate time passing, **Restart** to kill the agent and resume from saved state.
+
 ## Use it from Amber (MCP)
 
 ```bash
@@ -112,4 +124,5 @@ How the sample data was built: see `data/project_alpha/README.md`.
 Working: job loop, approvals, idempotency, restart, events over simulated days, conflict detection, daily report, MCP server, tests.
 Working: PDF extraction with page-level evidence checks.
 Working: vendor replies update a live submittal log (received / promised / replied); silent vendors get one second reminder (with approval).
-Next: job workspace UI, mock WhatsApp approvals, accuracy test set.
+Working: job workspace with mock WhatsApp approvals (`procura ui`).
+Next: accuracy test set, cost and timing numbers.

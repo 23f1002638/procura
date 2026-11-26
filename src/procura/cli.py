@@ -8,6 +8,7 @@
   procura report
   procura ledger J-xxxx
   procura extract FILE.pdf [bid|spec]   # read a PDF into structured data
+  procura ui             # opens the job workspace in your browser
   procura demo           # runs the full scripted demo
 """
 from __future__ import annotations
@@ -28,7 +29,10 @@ def main(argv: list[str] | None = None):
     if not argv:
         print(__doc__); return
     cmd, args = argv[0], argv[1:]
-    e = make_engine()
+    if cmd == "ui":
+        e = None
+    else:
+        e = make_engine()
     if cmd == "start":
         _p(e.start_job(" ".join(args)))
     elif cmd == "confirm":
@@ -50,6 +54,11 @@ def main(argv: list[str] | None = None):
         from .extract import extract_bid, extract_spec
         kind = args[1] if len(args) > 1 else "bid"
         _p((extract_spec if kind == "spec" else extract_bid)(args[0]))
+    elif cmd == "ui":
+        import subprocess
+        from pathlib import Path
+        subprocess.run([sys.executable, "-m", "streamlit", "run", str(Path(__file__).with_name("ui.py"))])
+        return
     elif cmd == "demo":
         from .demo import run_demo
         run_demo(e)

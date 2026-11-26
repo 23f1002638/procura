@@ -10,3 +10,6 @@ build/
 dist/
 .DS_Store
 data/*/extracted/
+ui-*.db
+.venv-old/
+.venv*/

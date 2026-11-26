@@ -28,6 +28,7 @@ class Engine:
         self.store = Store(db_path)
         self.outbox = Path(outbox_path or Path(db_path).with_suffix(".outbox.jsonl"))
         self._fail_budget: dict[str, int] = {}   # injected tool failures from events
+        self._failures_applied: set[str] = set()
 
     # ------------------------------------------------------------ jobs
     def start_job(self, text: str) -> dict:
@@ -310,7 +311,8 @@ class Engine:
                 for s in self.store.steps(jid):
                     if s["skill"] == "_track_replies" and s["status"] == "done":
                         self.store.set_step(s["id"], status="pending")
-            if k == "tool_failure":
+            if k == "tool_failure" and e["id"] not in self._failures_applied:
+                self._failures_applied.add(e["id"])
                 self._fail_budget[p["skill"]] = self._fail_budget.get(p["skill"], 0) + int(p.get("times", 1))
             elif k in ("date_slipped", "reply_received", "new_document"):
                 # Re-run only the checks this event affects.
