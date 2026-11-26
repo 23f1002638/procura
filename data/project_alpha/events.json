@@ -1,6 +1,45 @@
 [
- {"day": 1, "kind": "tool_failure", "payload": {"skill": "schedule_check", "times": 1}},
- {"day": 2, "kind": "reply_received", "payload": {"from": "docs@powerup-sample.test", "submittal": "SUB-02", "body": "UPS-1 product data attached, sorry for the delay."}},
- {"day": 3, "kind": "date_slipped", "payload": {"activity": "A-110", "new_start": "2026-12-03", "reason": "Roof ready early"}},
- {"day": 4, "kind": "reply_received", "payload": {"from": "pm@busline-sample.test", "submittal": "SUB-04", "body": "Busway data coming Friday."}}
+ {
+  "day": 1,
+  "kind": "tool_failure",
+  "payload": {
+   "skill": "schedule_check",
+   "times": 1
+  }
+ },
+ {
+  "day": 2,
+  "kind": "reply_received",
+  "payload": {
+   "from": "docs@powerup-sample.test",
+   "submittal": "SUB-02",
+   "body": "UPS-1 product data attached, sorry for the delay."
+  }
+ },
+ {
+  "day": 3,
+  "kind": "date_slipped",
+  "payload": {
+   "activity": "A-110",
+   "new_start": "2026-12-03",
+   "reason": "Roof ready early"
+  }
+ },
+ {
+  "day": 3,
+  "kind": "reply_received",
+  "payload": {
+   "from": "submittals@coolco-sample.test",
+   "body": "CH-1 drawings will be with you next week, our engineer is finishing them."
+  }
+ },
+ {
+  "day": 4,
+  "kind": "reply_received",
+  "payload": {
+   "from": "pm@busline-sample.test",
+   "submittal": "SUB-04",
+   "body": "Busway data coming Friday."
+  }
+ }
 ]

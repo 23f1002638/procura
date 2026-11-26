@@ -13,7 +13,7 @@ import re
 
 from .registry import Registry
 
-INTERNAL = {"_verify_award", "_propose_award", "_missing_skill"}
+INTERNAL = {"_verify_award", "_propose_award", "_missing_skill", "_track_replies"}
 MODEL = os.getenv("PROCURA_MODEL", "claude-sonnet-4-5")
 
 
@@ -40,6 +40,8 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
             {"skill": "followup_writer", "goal": f"Draft chase emails for submittals {d}+ days late", "inputs": {"days_late": d}},
             {"skill": "schedule_check", "goal": "Find which late submittals put the schedule at risk",
              "inputs": {"mode": "submittals", "days_late": d}},
+            {"skill": "_track_replies", "goal": "Update the log as vendors reply; chase again if they stay silent",
+             "inputs": {}},
         ]
     if any(w in t for w in ("order", "award", "procure", "buy", "source")) and any(w in t for w in ("package", "switchgear", "bid")):
         pkg = _package(t)
@@ -67,8 +69,9 @@ def llm_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
     client = anthropic.Anthropic()
     prompt = f"""You plan construction project jobs. Available skills:
 {reg.describe()}
-Internal steps you may also use for procurement: _verify_award (cross-check specialists before an award),
-_propose_award (propose a purchase order for human approval).
+Internal steps you may also use: _verify_award (cross-check specialists before an award),
+_propose_award (propose a purchase order for human approval), _track_replies (after chase emails: keep the job
+open, update the log as vendors reply, chase again if they stay silent).
 If no skill can do the job, return one step with skill "_missing_skill" and say what is missing.
 Never invent skills.
 

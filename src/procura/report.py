@@ -16,8 +16,19 @@ def daily_report(engine: Engine) -> dict:
         blockers = [f"Approval needed: {a['kind']} - {a['payload'].get('subject') or a['payload'].get('vendor')}"
                     for a in engine.store.actions(jid, "pending_approval")]
         blockers += [f"Conflict: {c['summary']}" for c in engine.store.conflicts(jid) if c["status"] == "open"]
-        blockers += [f"Waiting: {s['goal']}" for s in steps if s["status"] in ("waiting", "blocked", "failed")]
+        blockers += [f"Waiting: {s['goal']}" for s in steps
+                     if s["status"] in ("waiting", "blocked", "failed") and s["skill"] != "_track_replies"]
+        updates = [l for l in ledger if l["kind"] == "reply_classified"]
+        import json as _j
+        for u in updates:
+            d = _j.loads(u["detail"])
+            done.append(f"Log updated: {d['submittal']} -> {d['status']} ({d['note']})")
+        tr = [s for s in steps if s["skill"] == "_track_replies" and s["status"] == "waiting" and s["result"]]
+        for s in tr:
+            for sid in s["result"]["data"].get("still_open", []):
+                blockers.append(f"Waiting on vendor: {sid}")
         nxt = [s["goal"] for s in steps if s["status"] == "pending"]
+        nxt += [s["result"]["next_action"] for s in tr if s["result"].get("next_action")]
         if j["status"] == "awaiting_brief_confirmation":
             nxt.insert(0, "Confirm the job brief")
         learnings = []

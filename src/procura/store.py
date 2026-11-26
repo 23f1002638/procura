@@ -44,7 +44,8 @@ CREATE TABLE IF NOT EXISTS actions (
     status TEXT NOT NULL DEFAULT 'pending_approval',
     approved_by TEXT,
     created_at TEXT NOT NULL,
-    executed_at TEXT
+    executed_at TEXT,
+    executed_day INTEGER
 );
 CREATE TABLE IF NOT EXISTS conflicts (
     id TEXT PRIMARY KEY,
@@ -60,6 +61,21 @@ CREATE TABLE IF NOT EXISTS events (
     kind TEXT NOT NULL,
     payload TEXT,
     handled INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS event_seen (
+    event_id TEXT NOT NULL,
+    job_id TEXT NOT NULL,
+    PRIMARY KEY (event_id, job_id)
+);
+CREATE TABLE IF NOT EXISTS record_updates (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    record_type TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    field TEXT NOT NULL,
+    value TEXT,
+    source TEXT,
+    sim_day INTEGER,
+    at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ledger (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -218,7 +234,10 @@ class Store:
         return eid
 
     def pending_events(self, jid: str) -> list[dict]:
-        rows = self.db.execute("SELECT * FROM events WHERE (job_id=? OR job_id IS NULL) AND handled=0", (jid,))
+        """Events for this job (or for everyone) that this job hasn't handled yet."""
+        rows = self.db.execute(
+            "SELECT * FROM events WHERE (job_id=? OR job_id IS NULL) AND id NOT IN "
+            "(SELECT event_id FROM event_seen WHERE job_id=?) ORDER BY rowid", (jid, jid))
         out = []
         for r in rows:
             d = dict(r)
@@ -226,6 +245,26 @@ class Store:
             out.append(d)
         return out
 
-    def mark_event(self, eid: str):
-        self.db.execute("UPDATE events SET handled=1 WHERE id=?", (eid,))
+    def mark_event(self, eid: str, jid: str):
+        self.db.execute("INSERT OR IGNORE INTO event_seen(event_id, job_id) VALUES (?,?)", (eid, jid))
         self.db.commit()
+
+    # ---------- record updates (the live copy of logs like the submittal log) ----------
+    def update_record(self, record_type: str, record_id: str, field: str, value, source: str,
+                      sim_day: int | None = None, job_id: str | None = None):
+        self.db.execute(
+            "INSERT INTO record_updates(record_type, record_id, field, value, source, sim_day, at)"
+            " VALUES (?,?,?,?,?,?,?)", (record_type, record_id, field, str(value), source, sim_day, now()))
+        self.db.commit()
+        self.log("procura", "record_updated", {"record": f"{record_type}/{record_id}", "field": field,
+                                               "value": value, "source": source}, job_id)
+
+    def record_overlay(self, record_type: str) -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        for r in self.db.execute("SELECT * FROM record_updates WHERE record_type=? ORDER BY seq", (record_type,)):
+            out.setdefault(r["record_id"], {})[r["field"]] = r["value"]
+        return out
+
+    def record_history(self, record_type: str) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM record_updates WHERE record_type=? ORDER BY seq", (record_type,))]

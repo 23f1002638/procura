@@ -5,6 +5,7 @@ days, and resumes after a restart without repeating anything.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from . import planner
@@ -15,6 +16,8 @@ from .specialists import SPECIALISTS, Ctx
 from .store import Store, now
 
 MAX_ATTEMPTS = 3
+NO_REPLY_DAYS = 3          # chase again if a vendor stays silent this long
+RERUNNABLE = {"_track_replies"}   # waiting steps that re-check themselves every run
 
 
 class Engine:
@@ -59,9 +62,13 @@ class Engine:
         job = self.store.job(jid)
         if job["status"] == "awaiting_brief_confirmation":
             return self.status(jid)
+        self.project.overlays["submittal"] = self.store.record_overlay("submittal")
         self._handle_events(jid)
+        self.project.overlays["submittal"] = self.store.record_overlay("submittal")
         state = {s["skill"]: s["result"] for s in self.store.steps(jid) if s["status"] == "done"}
         for s in self.store.steps(jid):
+            if s["status"] == "waiting" and s["skill"] in RERUNNABLE:
+                s = {**s, "status": "pending"}
             if s["status"] in ("done", "waiting", "blocked"):
                 if s["status"] in ("waiting", "blocked"):
                     break           # later steps depend on this one
@@ -108,6 +115,8 @@ class Engine:
                 self.store.propose_action(jid, s["id"], d["idem_key"], "send_email", "irreversible", d)
         if res.status == "blocked":
             return "blocked"
+        if res.status == "waiting":
+            return "waiting"
         if res.needs_human:
             return "waiting"
         return "done"
@@ -115,9 +124,12 @@ class Engine:
     def _refresh_job_status(self, jid: str):
         steps = self.store.steps(jid)
         pending = self.store.actions(jid, "pending_approval")
+        waiting = [s for s in steps if s["status"] == "waiting"]
         if any(s["status"] == "blocked" for s in steps):
             st = "blocked"
-        elif pending or any(s["status"] == "waiting" for s in steps):
+        elif not pending and waiting and all(s["skill"] in RERUNNABLE for s in waiting):
+            st = "waiting_on_replies"
+        elif pending or waiting:
             st = "waiting_on_human"
         elif any(s["status"] == "failed" for s in steps):
             st = "failed"
@@ -179,6 +191,80 @@ class Engine:
                                              + (", ".join(inputs.get("closest") or []) or "none"), state=ES.MISSING)],
                       next_action="Add a skill to the registry, or tell me how to break this job down").finalize()
 
+    # ------------------------------------------------------------ replies
+    _PROMISE = re.compile(r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week|"
+                          r"\d{4}-\d{2}-\d{2}|by end of)\b", re.I)
+    _SENT = re.compile(r"\b(attached|enclosed|please find|uploaded|sent)\b", re.I)
+
+    def _apply_reply(self, jid: str, e: dict, day: int):
+        p = e["payload"]
+        subs = {s["id"]: s for s in self.project.submittals()}
+        sid = p.get("submittal")
+        if not sid or sid not in subs:  # fall back to matching the sender
+            hits = [s["id"] for s in subs.values() if s["vendor_email"] == p.get("from") and s["status"] != "received"]
+            sid = hits[0] if len(hits) == 1 else None
+        if not sid:
+            self.store.log("procura", "reply_unmatched", {"event": e["id"], "from": p.get("from")}, jid)
+            return
+        body = p.get("body", "")
+        if self._SENT.search(body):
+            status, note = "received", "Vendor says the submittal is attached"
+        elif m := self._PROMISE.search(body):
+            status, note = "promised", f"Vendor promised it: '{m.group(0)}'"
+        else:
+            status, note = "replied", "Vendor replied without the submittal or a date"
+        src = f"email event {e['id']} from {p.get('from')}"
+        self.store.update_record("submittal", sid, "status", status, src, day, jid)
+        self.store.update_record("submittal", sid, "last_reply", body[:200], src, day, jid)
+        self.store.update_record("submittal", sid, "last_reply_day", day, src, day, jid)
+        self.store.log("procura", "reply_classified", {"submittal": sid, "status": status, "note": note}, jid)
+
+    def _track_replies(self, ctx: Ctx, inputs: dict) -> Result:
+        """Keeps the chase job open until every chased submittal arrives; chases again once if a vendor stays silent."""
+        jid = ctx.job_id
+        day = self.store.job(jid)["sim_day"]
+        sent = [a for a in self.store.actions(jid, "executed") if a["kind"] == "send_email"]
+        pending = self.store.actions(jid, "pending_approval")
+        if not sent:
+            return Result(step="_track_replies", status="waiting", confidence=1.0,
+                          next_action="Waiting for the chase emails to be approved" if pending else None)
+        subs = {s["id"]: s for s in self.project.submittals()}
+        findings, open_items = [], []
+        chased = sorted({a["payload"]["source"]["row"] for a in sent if a["payload"].get("source")})
+        for sid in chased:
+            s = subs[sid]
+            first = min(a["executed_day"] or 0 for a in sent if a["payload"]["source"]["row"] == sid)
+            srcs = [Source(type="submittal_log", ref="submittals.csv (live)", row=sid)]
+            if s.get("last_reply"):
+                srcs.append(Source(type="email", ref=f"reply on day {s.get('last_reply_day')}", quote=s["last_reply"]))
+            if s["status"] == "received":
+                findings.append(Finding(text=f"{sid} received", sources=srcs))
+                continue
+            open_items.append(sid)
+            if s["status"] == "promised":
+                findings.append(Finding(text=f"{sid}: vendor promised a date; watching", state=ES.PARTIAL, sources=srcs))
+                continue
+            silent_days = day - first
+            if silent_days >= NO_REPLY_DAYS:
+                draft = {"idem_key": f"chase2:{sid}", "to": s["vendor_email"],
+                         "subject": f"Second reminder: overdue submittal {sid}: {s['item']}",
+                         "body": (f"Hello,\n\nWe have not heard back about {s['item']} ({sid}), now "
+                                  f"{(ctx.today - __import__('datetime').date.fromisoformat(s['due_date'])).days} days late. "
+                                  "Please reply today with the submittal or a firm date. If we don't hear back, "
+                                  "the project manager will call you.\n\nThanks,\nProject Alpha team"),
+                         "source": {"type": "submittal_log", "ref": "submittals.csv", "row": sid}}
+                _, created = self.store.propose_action(jid, ctx.step_id, draft["idem_key"], "send_email",
+                                                       "irreversible", draft)
+                findings.append(Finding(text=f"{sid}: no reply for {silent_days} days"
+                                             + ("; second reminder drafted for approval" if created else "; second reminder already sent or pending"),
+                                        state=ES.MISSING, severity="high", sources=srcs))
+            else:
+                findings.append(Finding(text=f"{sid}: chased on day {first}, no reply yet", state=ES.PARTIAL, sources=srcs))
+        done = not open_items
+        return Result(step="_track_replies", status="ok" if done else "waiting", confidence=0.9, findings=findings,
+                      data={"chased": chased, "still_open": open_items},
+                      next_action=None if done else f"Waiting on {', '.join(open_items)}")
+
     # ------------------------------------------------------------ approvals
     def approve(self, aid: str, approver: str = "pm", approve: bool = True) -> dict:
         a = self.store.action(aid)
@@ -201,7 +287,13 @@ class Engine:
             return
         with open(self.outbox, "a") as f:
             f.write(json.dumps({"action_id": aid, "kind": a["kind"], "payload": a["payload"], "at": now()}) + "\n")
+        day = (self.store.job(a["job_id"]) or {}).get("sim_day", 0)
         self.store.set_action(aid, status="executed", executed_at=now())
+        self.store.db.execute("UPDATE actions SET executed_day=? WHERE id=?", (day, aid))
+        self.store.db.commit()
+        if a["kind"] == "send_email" and a["payload"].get("source", {}).get("row"):
+            sid = a["payload"]["source"]["row"]
+            self.store.update_record("submittal", sid, "last_chased_day", day, f"action {aid}", day, a["job_id"])
         self.store.log("procura", "action_executed", {"action_id": aid, "kind": a["kind"]}, a["job_id"])
 
     # ------------------------------------------------------------ events / days
@@ -209,8 +301,15 @@ class Engine:
         return self.store.add_event(kind, payload, job_id)
 
     def _handle_events(self, jid: str):
+        job = self.store.job(jid)
+        skills = {s["skill"] for s in self.store.steps(jid)}
         for e in self.store.pending_events(jid):
             k, p = e["kind"], e["payload"]
+            if k == "reply_received" and "_track_replies" in skills:
+                self._apply_reply(jid, e, job["sim_day"])
+                for s in self.store.steps(jid):
+                    if s["skill"] == "_track_replies" and s["status"] == "done":
+                        self.store.set_step(s["id"], status="pending")
             if k == "tool_failure":
                 self._fail_budget[p["skill"]] = self._fail_budget.get(p["skill"], 0) + int(p.get("times", 1))
             elif k in ("date_slipped", "reply_received", "new_document"):
@@ -219,7 +318,7 @@ class Engine:
                     if s["skill"] == "schedule_check" and s["status"] == "done":
                         self.store.set_step(s["id"], status="pending")
                         self.store.log("conductor", "rerun_after_event", {"skill": s["skill"], "event": k}, jid)
-            self.store.mark_event(e["id"])
+            self.store.mark_event(e["id"], jid)
 
     def advance_day(self) -> dict:
         """Move every job forward one simulated day and replay that day's scripted events."""

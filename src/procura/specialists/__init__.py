@@ -163,7 +163,7 @@ def schedule_check(ctx: Ctx, inputs: dict) -> Result:
         days_late = int(inputs.get("days_late", 7))
         at_risk = []
         for s in ctx.project.submittals():
-            if s["status"] != "open":
+            if s["status"] == "received":
                 continue
             late = (ctx.today - date.fromisoformat(s["due_date"])).days
             if late < days_late:

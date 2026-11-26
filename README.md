@@ -111,4 +111,5 @@ How the sample data was built: see `data/project_alpha/README.md`.
 
 Working: job loop, approvals, idempotency, restart, events over simulated days, conflict detection, daily report, MCP server, tests.
 Working: PDF extraction with page-level evidence checks.
-Next: reply handling that updates the submittal log, job workspace UI, mock WhatsApp approvals, accuracy test set.
+Working: vendor replies update a live submittal log (received / promised / replied); silent vendors get one second reminder (with approval).
+Next: job workspace UI, mock WhatsApp approvals, accuracy test set.

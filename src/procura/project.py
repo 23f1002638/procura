@@ -11,6 +11,7 @@ class Project:
     def __init__(self, root: str | Path):
         self.root = Path(root)
         self.meta = self._json("project.json")
+        self.overlays: dict[str, dict] = {}   # live updates on top of the files, set by the engine
 
     def _json(self, name: str):
         return json.loads((self.root / name).read_text())
@@ -48,7 +49,9 @@ class Project:
         return self.meta.get("allowances", {})
 
     def submittals(self) -> list[dict]:
-        return self._csv("submittals.csv")
+        """The submittal log as it stands now: the file plus every update Procura has recorded."""
+        ov = self.overlays.get("submittal", {})
+        return [{**r, **ov.get(r["id"], {})} for r in self._csv("submittals.csv")]
 
     def schedule(self) -> list[dict]:
         return self._csv("schedule.csv")
