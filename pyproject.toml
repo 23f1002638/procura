@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "Procura: a general-purpose construction job agent (Kaya AI Hackathon, Track 01)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2", "pyyaml>=6", "mcp>=2", "anthropic>=0.40"]
+dependencies = ["pydantic>=2", "pyyaml>=6", "mcp>=2", "anthropic>=0.40", "pymupdf>=1.24"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "reportlab>=4"]
 
 [project.scripts]
 procura = "procura.cli:main"

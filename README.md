@@ -40,6 +40,20 @@ Example client config:
 | `daily_report` | Done, blockers, next 24 hours, learnings |
 | `job_ledger` | Every step, specialist call, approval and action |
 
+## Reading documents
+
+Vendor quotes and spec sections are read straight from PDF (`src/procura/extract.py`):
+
+- With `ANTHROPIC_API_KEY`, Claude extracts any layout. Without it, offline rules handle common quote wording.
+- **Every value is checked against the page it claims to come from.** If the exact text isn't on that page, the value is dropped and flagged for a human, never guessed.
+- Quote totals are re-added in code; a total that doesn't match its line items is flagged.
+- Results are cached in `data/<project>/extracted/` (keyed by file hash).
+
+```bash
+procura extract data/project_alpha/docs/VendorA_quote.pdf
+procura extract data/project_alpha/docs/Spec_26_23_00.pdf spec
+```
+
 ## How it works
 
 ```
@@ -68,7 +82,8 @@ Every result uses one JSON envelope (`src/procura/models.py`) with `findings`, `
 
 ```
 skills/                 skill registry: one YAML per specialist
-data/project_alpha/     synthetic sample project (bids, spec, logs, schedule, events)
+data/project_alpha/     synthetic sample project (PDF quotes + spec in docs/, logs, schedule, events)
+scripts/                make_sample_pdfs.py rebuilds the sample PDFs
 src/procura/
   models.py             shared JSON envelope
   store.py              SQLite job state, actions (idempotent), conflicts, events, ledger
@@ -84,7 +99,8 @@ tests/                  behaviour tests
 ## Models, cost, speed
 
 - Planner: Claude (`PROCURA_MODEL`, default `claude-sonnet-4-5`) when a key is set; offline planner otherwise.
-- Specialists: deterministic code today; LLM extraction from PDFs is next.
+- Document extraction: Claude (same model) when a key is set; offline rules otherwise. Checks and maths are always code.
+- Specialists: deterministic code.
 - Cost and time per job: to be measured and reported here before submission.
 
 ## Data
@@ -94,4 +110,5 @@ How the sample data was built: see `data/project_alpha/README.md`.
 ## Status
 
 Working: job loop, approvals, idempotency, restart, events over simulated days, conflict detection, daily report, MCP server, tests.
-Next: PDF extraction for bids/specs, reply handling that updates the submittal log, job workspace UI, mock WhatsApp approvals, accuracy test set.
+Working: PDF extraction with page-level evidence checks.
+Next: reply handling that updates the submittal log, job workspace UI, mock WhatsApp approvals, accuracy test set.

@@ -3,7 +3,25 @@
   "note": "All vendors, prices, people and emails are synthetic and created for this hackathon.",
   "start_date": "2026-11-20",
   "packages": {
-    "switchgear": {"budget_usd": 400000, "required_on_site": "2027-03-15", "spec": "spec_switchgear.json", "award_by": "2026-12-01"}
+    "switchgear": {
+      "budget_usd": 400000,
+      "required_on_site": "2027-03-15",
+      "spec": "spec_switchgear.json",
+      "award_by": "2026-12-01",
+      "bid_files": [
+        "docs/VendorA_quote.pdf",
+        "docs/VendorB_quote.pdf",
+        "docs/VendorC_quote.pdf"
+      ],
+      "spec_file": "docs/Spec_26_23_00.pdf"
+    }
   },
-  "pm_email": "pm@alpha-sample.test"
+  "pm_email": "pm@alpha-sample.test",
+  "allowances": {
+    "_source": "Estimator allowances for excluded scope (sample)",
+    "freight": 9500,
+    "startup": 11000,
+    "offloading": 2500,
+    "spare parts": 4000
+  }
 }

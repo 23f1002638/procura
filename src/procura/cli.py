@@ -7,6 +7,7 @@
   procura day            # advance one simulated day
   procura report
   procura ledger J-xxxx
+  procura extract FILE.pdf [bid|spec]   # read a PDF into structured data
   procura demo           # runs the full scripted demo
 """
 from __future__ import annotations
@@ -45,6 +46,10 @@ def main(argv: list[str] | None = None):
     elif cmd == "ledger":
         for l in e.store.ledger(args[0]):
             print(f"{l['seq']:>4} {l['at']} {l['actor']:<16} {l['kind']:<24} {l['detail']}")
+    elif cmd == "extract":
+        from .extract import extract_bid, extract_spec
+        kind = args[1] if len(args) > 1 else "bid"
+        _p((extract_spec if kind == "spec" else extract_bid)(args[0]))
     elif cmd == "demo":
         from .demo import run_demo
         run_demo(e)

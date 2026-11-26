@@ -27,6 +27,20 @@ def _sources_for_bid(b: dict, page: int | None = None, quote: str | None = None)
 
 
 # ---------------------------------------------------------------- bid_compare
+def _allowance_for(text: str, allowances: dict) -> tuple[str, int] | None:
+    t = text.lower()
+    for k, v in allowances.items():
+        if not k.startswith("_") and k in t:
+            return k, v
+    return None
+
+
+def _extraction_findings(b: dict) -> list[Finding]:
+    checks = b.get("extraction", {}).get("checks", [])
+    return [Finding(text=f"{b['vendor']}: {c}", state=ES.MISSING, severity="medium",
+                    sources=[Source(type="bid", ref=b["file"])]) for c in checks]
+
+
 def bid_compare(ctx: Ctx, inputs: dict) -> Result:
     pkg = inputs.get("package", "switchgear")
     bids = ctx.project.bids(pkg)
@@ -34,29 +48,49 @@ def bid_compare(ctx: Ctx, inputs: dict) -> Result:
         return Result(step="bid_compare", status="needs_human", confidence=0.0,
                       findings=[Finding(text=f"No bids found for package '{pkg}'", state=ES.MISSING)]).finalize()
     budget = ctx.project.package(pkg).get("budget_usd")
+    allowances = ctx.project.allowances()
     rows, findings = [], []
     for b in bids:
+        findings += _extraction_findings(b)
         base = sum(l["qty"] * l["unit_usd"] for l in b["lines"])
         adders = []
-        if not b.get("freight_included"):
-            adders.append(("freight (excluded, estimated)", b.get("freight_estimate_usd", 0)))
+        freight_excluded = not b.get("freight_included")
+        if freight_excluded and not any("freight" in e["text"].lower() for e in b.get("exclusions", [])):
+            fr = b.get("freight_estimate_usd") or allowances.get("freight", 0)
+            adders.append(("freight not in quote (allowance)", fr))
         for ex in b.get("exclusions", []):
-            if ex.get("estimate_usd"):
-                adders.append((ex["text"], ex["estimate_usd"]))
+            est = ex.get("estimate_usd")
+            hit = None if est else _allowance_for(ex["text"], allowances)
+            amount = est or (hit[1] if hit else None)
+            if amount:
+                adders.append((f"{ex['text']} (allowance)", amount))
+            else:
+                findings.append(Finding(text=f"{b['vendor']}: no allowance for exclusion '{ex['text']}'; cost unknown",
+                                        state=ES.MISSING, severity="medium",
+                                        sources=[_sources_for_bid(b, ex.get("page"), ex.get("quote", ex["text"]))]))
             findings.append(Finding(text=f"{b['vendor']}: exclusion - {ex['text']}", state=ES.VERIFIED,
-                                    severity="medium", sources=[_sources_for_bid(b, ex.get("page"), ex["text"])]))
+                                    severity="medium",
+                                    sources=[_sources_for_bid(b, ex.get("page"), ex.get("quote", ex["text"]))]))
+        if b.get("arithmetic_ok") is False:
+            findings.append(Finding(text=f"{b['vendor']}: quote total does not match its line items",
+                                    state=ES.CONTRADICTED, severity="high",
+                                    sources=[_sources_for_bid(b, b["stated_total"]["page"], b["stated_total"]["quote"])]))
         true_total = base + sum(a[1] for a in adders)
         rows.append({"vendor": b["vendor"], "quoted_total_usd": base, "adders": adders,
-                     "true_total_usd": true_total, "delivery_weeks": b["delivery_weeks"],
-                     "within_budget": budget is None or true_total <= budget, "file": b["file"]})
+                     "true_total_usd": true_total, "delivery_weeks": b.get("delivery_weeks"),
+                     "within_budget": budget is None or true_total <= budget, "file": b["file"],
+                     "line_sources": [{"page": l.get("page"), "quote": l.get("quote")} for l in b["lines"]]})
     rows.sort(key=lambda r: r["true_total_usd"])
     for i, r in enumerate(rows, 1):
         r["rank"] = i
     findings.insert(0, Finding(
         text=f"Lowest true cost: {rows[0]['vendor']} at ${rows[0]['true_total_usd']:,} (after pricing in exclusions)",
         sources=[Source(type="bid", ref=rows[0]["file"])]))
+    if allowances.get("_source"):
+        findings.append(Finding(text=f"Exclusions priced using: {allowances['_source']}", state=ES.PARTIAL,
+                                sources=[Source(type="project", ref="project.json", quote="allowances")]))
     return Result(step="bid_compare", confidence=0.95, findings=findings,
-                  data={"package": pkg, "budget_usd": budget, "ranking": rows}).finalize()
+                  data={"package": pkg, "budget_usd": budget, "ranking": rows})
 
 
 # ------------------------------------------------------------ spec_compliance
@@ -68,8 +102,11 @@ def spec_compliance(ctx: Ctx, inputs: dict) -> Result:
     pkg = inputs.get("package", "switchgear")
     spec, bids = ctx.project.spec(pkg), ctx.project.bids(pkg)
     matrix, findings = {}, []
+    for c in spec.get("extraction", {}).get("checks", []):
+        findings.append(Finding(text=f"Spec: {c}", state=ES.MISSING, severity="high",
+                                sources=[Source(type="spec", ref=spec.get("file", spec["doc"]))]))
     for b in bids:
-        offered, rows = b.get("offered", {}), []
+        offered, ev, rows = b.get("offered", {}), b.get("evidence", {}), []
         for r in spec["requirements"]:
             val = offered.get(r["field"])
             if val is None:
@@ -78,20 +115,22 @@ def spec_compliance(ctx: Ctx, inputs: dict) -> Result:
                 state = ES.VERIFIED
             else:
                 state = ES.CONTRADICTED
-            rows.append({"req": r["id"], "text": r["text"], "required": r["value"], "offered": val,
-                         "state": state.value, "mandatory": r["mandatory"]})
+            e = ev.get(r["field"]) or {}
+            rows.append({"req": r["id"], "clause": r["clause"], "text": r["text"], "required": r["value"],
+                         "offered": val, "state": state.value, "mandatory": r["mandatory"],
+                         "bid_page": e.get("page", b.get("offered_page")), "bid_quote": e.get("quote")})
             if state != ES.VERIFIED:
                 findings.append(Finding(
                     text=f"{b['vendor']}: {r['text']} - offered {val}, required {r['value']}",
                     state=state if r["mandatory"] else ES.PARTIAL,
                     severity="high" if r["mandatory"] else "low",
-                    sources=[_sources_for_bid(b, b.get("offered_page")),
-                             Source(type="spec", ref=spec["doc"], clause=r["clause"], quote=r["text"])]))
+                    sources=[_sources_for_bid(b, e.get("page", b.get("offered_page")), e.get("quote")),
+                             Source(type="spec", ref=spec.get("file", spec["doc"]), clause=r["clause"],
+                                    page=r.get("page"), quote=r.get("quote", r["text"]))]))
         passes = all(x["state"] == "verified" for x in rows if x["mandatory"])
         matrix[b["vendor"]] = {"passes_mandatory": passes, "rows": rows}
     # A vendor failing a requirement is a finding about that vendor, not doubt about this check.
-    res = Result(step="spec_compliance", confidence=0.95, findings=findings, data={"matrix": matrix})
-    return res
+    return Result(step="spec_compliance", confidence=0.95, findings=findings, data={"matrix": matrix})
 
 
 # ------------------------------------------------------------- schedule_check
@@ -105,6 +144,11 @@ def schedule_check(ctx: Ctx, inputs: dict) -> Result:
         need = date.fromisoformat(p["required_on_site"])
         award = max(ctx.today, date.fromisoformat(p.get("award_by", ctx.today.isoformat())))
         for b in ctx.project.bids(pkg):
+            if b.get("delivery_weeks") is None:
+                data[b["vendor"]] = {"arrives": None, "slack_days": None, "on_time": False}
+                findings.append(Finding(text=f"{b['vendor']}: no delivery time found in the quote",
+                                        state=ES.MISSING, severity="high", sources=[_sources_for_bid(b)]))
+                continue
             arrive = award + timedelta(weeks=b["delivery_weeks"])
             slack = (need - arrive).days
             data[b["vendor"]] = {"arrives": arrive.isoformat(), "slack_days": slack, "on_time": slack >= 0}
@@ -112,7 +156,8 @@ def schedule_check(ctx: Ctx, inputs: dict) -> Result:
                 findings.append(Finding(
                     text=f"{b['vendor']}: arrives {arrive}, {-slack} days after required-on-site {need}",
                     state=ES.CONTRADICTED, severity="high",
-                    sources=[_sources_for_bid(b, None, f"{b['delivery_weeks']} weeks ARO"),
+                    sources=[_sources_for_bid(b, (b.get("delivery_evidence") or {}).get("page"),
+                                              (b.get("delivery_evidence") or {}).get("quote", f"{b['delivery_weeks']} weeks")),
                              Source(type="project", ref="project.json", quote=f"required_on_site {need}")]))
     else:  # submittals
         days_late = int(inputs.get("days_late", 7))
