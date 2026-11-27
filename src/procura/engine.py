@@ -155,22 +155,23 @@ class Engine:
             ok_spec = matrix.get(v, {}).get("passes_mandatory", False)
             ok_time = sched.get(v, {}).get("on_time", False)
             ok_budget = r["within_budget"]
-            if r["rank"] == 1 and not (ok_spec and ok_time and ok_budget):
+            ok_math = r.get("arithmetic_ok", True)
+            if r["rank"] == 1 and not (ok_spec and ok_time and ok_budget and ok_math):
                 why = [x for x, ok in (("fails a mandatory spec item", ok_spec), ("arrives late", ok_time),
-                                       ("over budget", ok_budget)) if not ok]
+                                       ("over budget", ok_budget), ("has a quote total that doesn't add up", ok_math)) if not ok]
                 cid = self.store.open_conflict(ctx.job_id, f"Cheapest bid {v} {' and '.join(why)}",
                                                {"vendor": v, "bid_rank": 1, "spec_ok": ok_spec, "on_time": ok_time})
                 findings.append(Finding(text=f"Conflict {cid}: bid comparison ranks {v} first, but it {' and '.join(why)}",
                                         state=ES.CONTRADICTED, severity="high",
                                         sources=[Source(type="bid", ref=r["file"])]))
-            if ok_spec and ok_time and ok_budget:
+            if ok_spec and ok_time and ok_budget and ok_math:
                 eligible.append(r)
         if not eligible:
             return Result(step="_verify_award", status="blocked", confidence=0.9, findings=findings,
                           needs_human=True, next_action="No vendor passes spec, schedule and budget. Re-bid or relax a constraint.")
         pick = eligible[0]
         findings.append(Finding(text=f"Recommend {pick['vendor']}: lowest true cost (${pick['true_total_usd']:,}) "
-                                     f"that passes every mandatory spec item and arrives on time",
+                                     f"that passes every mandatory spec item, arrives on time and has a quote that adds up",
                                 sources=[Source(type="bid", ref=pick["file"])]))
         return Result(step="_verify_award", confidence=0.85, findings=findings,
                       data={"recommended": pick, "eligible": [e["vendor"] for e in eligible]})
@@ -197,6 +198,19 @@ class Engine:
                           r"\d{4}-\d{2}-\d{2}|by end of)\b", re.I)
     _SENT = re.compile(r"\b(attached|enclosed|please find|uploaded|sent)\b", re.I)
 
+    @classmethod
+    def classify_reply(cls, body: str) -> tuple[str, str]:
+        """received | promised | replied. Negations like 'not attached' never count as received."""
+        if re.search(r"\b(not|n't|without|forgot|missing)\b[^.]{0,25}\b(attached|enclosed|sent|uploaded)\b", body, re.I):
+            sent = None
+        else:
+            sent = cls._SENT.search(body)
+        if sent:
+            return "received", "Vendor says the submittal is attached"
+        if m := cls._PROMISE.search(body):
+            return "promised", f"Vendor promised it: '{m.group(0)}'"
+        return "replied", "Vendor replied without the submittal or a date"
+
     def _apply_reply(self, jid: str, e: dict, day: int):
         p = e["payload"]
         subs = {s["id"]: s for s in self.project.submittals()}
@@ -207,13 +221,8 @@ class Engine:
         if not sid:
             self.store.log("procura", "reply_unmatched", {"event": e["id"], "from": p.get("from")}, jid)
             return
+        status, note = self.classify_reply(p.get("body", ""))
         body = p.get("body", "")
-        if self._SENT.search(body):
-            status, note = "received", "Vendor says the submittal is attached"
-        elif m := self._PROMISE.search(body):
-            status, note = "promised", f"Vendor promised it: '{m.group(0)}'"
-        else:
-            status, note = "replied", "Vendor replied without the submittal or a date"
         src = f"email event {e['id']} from {p.get('from')}"
         self.store.update_record("submittal", sid, "status", status, src, day, jid)
         self.store.update_record("submittal", sid, "last_reply", body[:200], src, day, jid)

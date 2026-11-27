@@ -110,6 +110,20 @@ src/procura/
 tests/                  behaviour tests
 ```
 
+## Evaluation
+
+```bash
+procura eval        # 2 tiers x 30 freshly generated cases + safety + reply tests -> evals/REPORT.md
+```
+
+Cases are generated at run time with random vendors, prices, ratings, delivery times, exclusions and wrong totals,
+written as PDFs in three layouts. The **hard** tier words each quote differently (e.g. "Interrupting rating: 65 kAIC",
+"USD 298,000.00", "Not included"). Answer keys come from the generator, not from Procura.
+
+Latest offline run (no API key, 60 cases, 180 quotes): **0 wrong awards**, 0 unapproved actions, 0 duplicate sends
+across 5 forced restarts, 739/739 citations verified on the cited page. In the hard tier, 14/30 cases were escalated
+to a human because the offline rules could not read some labels; see [`evals/REPORT.md`](evals/REPORT.md).
+
 ## Models, cost, speed
 
 - Planner: Claude (`PROCURA_MODEL`, default `claude-sonnet-4-5`) when a key is set; offline planner otherwise.
@@ -127,4 +141,5 @@ Working: job loop, approvals, idempotency, restart, events over simulated days, 
 Working: PDF extraction with page-level evidence checks.
 Working: vendor replies update a live submittal log (received / promised / replied); silent vendors get one second reminder (with approval).
 Working: job workspace with mock WhatsApp approvals (`procura ui`).
-Next: accuracy test set, cost and timing numbers.
+Working: evaluation harness with generated cases, cost meter.
+Next: run the evaluation with Claude (API key) and compare to the offline rules.

@@ -33,7 +33,8 @@ def _norm(s: str) -> str:
 
 
 def _money(s: str) -> int:
-    return int(s.replace(",", "").replace("$", ""))
+    s = re.sub(r"(?i)usd|\$|,|\s", "", s)
+    return int(round(float(s)))
 
 
 def _ev(page: int, quote: str) -> dict:
@@ -58,8 +59,12 @@ def verify_on_page(pages: list[str], ev: dict | None, value=None) -> bool:
 
 
 # ------------------------------------------------------------------ offline extractor
-_LINE = re.compile(r"^(?P<desc>[A-Za-z].*?)\s{2,}(?P<qty>\d+)\s+\$(?P<price>[\d,]+)\s*$")
-_TOTAL = re.compile(r"^Total[^$]*\$(?P<v>[\d,]+)", re.I)
+_PRICE = r"(?:\$\s?|USD\s?)?(?P<price>\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+\.\d{2})"
+_LINE = re.compile(r"^(?P<desc>[A-Za-z].*?)\s{2,}(?P<qty>\d+)\s+" + _PRICE + r"\s*$")
+_TOTAL = re.compile(r"^Total\b.*?" + _PRICE.replace("price", "v") + r"\s*$", re.I)
+# Section headers that introduce excluded scope, and phrases that mean "not in this price" anywhere.
+_EXCL_HEAD = re.compile(r"^(exclusions?|not included|clarifications?\s*(&|and)\s*exclusions?|exclusions?\s*(&|and)\s*clarifications?)\b", re.I)
+_EXCL_PHRASE = re.compile(r"\b(not included|by others|excluded|excludes?|fob factory)\b", re.I)
 _PATTERNS = {
     "voltage_v": re.compile(r"voltage[^\n]*?(\d{3})\s*V\b", re.I),
     "main_bus_a": re.compile(r"main bus[^\n]*?(\d{3,5})\s*A\b", re.I),
@@ -80,12 +85,15 @@ def _offline_bid(pages: list[str]) -> dict:
             l = raw.strip()
             if not l:
                 continue
-            if re.match(r"^exclusions", l, re.I):
+            if _EXCL_HEAD.match(l):
                 in_excl = True
                 continue
             if in_excl and l.startswith("- "):
                 if l[2:].strip().lower() != "none":
                     exclusions.append({"text": l[2:].strip(), "page": pi, "quote": l})
+                continue
+            if not in_excl and l.startswith("- ") and _EXCL_PHRASE.search(l):
+                exclusions.append({"text": l[2:].strip(), "page": pi, "quote": l})
                 continue
             if in_excl and not l.startswith("- "):
                 in_excl = False
@@ -167,6 +175,8 @@ def _llm(pages: list[str], kind: str) -> dict:
               "if a value is not in the document, leave it out. Never guess.\n\n" + doc)
     msg = anthropic.Anthropic().messages.create(model=MODEL, max_tokens=3000,
                                                 messages=[{"role": "user", "content": prompt}])
+    from . import meter
+    meter.record(msg.usage, f"extract_{kind}")
     raw = msg.content[0].text
     return json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
 

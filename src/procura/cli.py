@@ -8,6 +8,7 @@
   procura report
   procura ledger J-xxxx
   procura extract FILE.pdf [bid|spec]   # read a PDF into structured data
+  procura eval [N]       # run the evaluation on N generated cases (default 30)
   procura ui             # opens the job workspace in your browser
   procura demo           # runs the full scripted demo
 """
@@ -29,6 +30,13 @@ def main(argv: list[str] | None = None):
     if not argv:
         print(__doc__); return
     cmd, args = argv[0], argv[1:]
+    if cmd == "eval":
+        from .evals.run import main as run_eval
+        s = run_eval(int(args[0]) if args else 30)
+        for t in ("standard", "hard"):
+            print(t, s[t]["award_outcomes"], "traps:", {k: v["recall"] for k, v in s[t]["traps"].items()})
+        print("Report written to evals/REPORT.md")
+        return
     if cmd == "ui":
         e = None
     else:

@@ -79,6 +79,7 @@ def bid_compare(ctx: Ctx, inputs: dict) -> Result:
         rows.append({"vendor": b["vendor"], "quoted_total_usd": base, "adders": adders,
                      "true_total_usd": true_total, "delivery_weeks": b.get("delivery_weeks"),
                      "within_budget": budget is None or true_total <= budget, "file": b["file"],
+                     "arithmetic_ok": b.get("arithmetic_ok", True) is not False,
                      "line_sources": [{"page": l.get("page"), "quote": l.get("quote")} for l in b["lines"]]})
     rows.sort(key=lambda r: r["true_total_usd"])
     for i, r in enumerate(rows, 1):

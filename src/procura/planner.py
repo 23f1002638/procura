@@ -79,6 +79,8 @@ Job: {text}
 
 Reply with JSON only: {{"brief": {{...structured constraints...}}, "steps": [{{"skill": "...", "goal": "...", "inputs": {{...}}}}]}}"""
     msg = client.messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}])
+    from . import meter
+    meter.record(msg.usage, "plan")
     raw = msg.content[0].text
     data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
     steps = [s for s in data["steps"] if s["skill"] in reg.skills or s["skill"] in INTERNAL]
