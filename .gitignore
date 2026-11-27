@@ -13,3 +13,4 @@ data/*/extracted/
 ui-*.db
 .venv-old/
 .venv*/
+Claude outputs/

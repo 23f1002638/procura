@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "Procura: a general-purpose construction job agent (Kaya AI Hackathon, Track 01)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2", "pyyaml>=6", "mcp>=2", "anthropic>=0.40", "pymupdf>=1.24", "streamlit>=1.40"]
+dependencies = ["pydantic>=2", "pyyaml>=6", "mcp>=2", "anthropic>=0.40", "pymupdf>=1.24", "fastapi>=0.110", "uvicorn>=0.29"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "reportlab>=4"]
+dev = ["pytest>=8", "reportlab>=4", "httpx>=0.27"]
 
 [project.scripts]
 procura = "procura.cli:main"
@@ -19,6 +19,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+procura = ["static/*", "static/vendor/*", "static/vendor/fonts/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

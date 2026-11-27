@@ -55,9 +55,8 @@ def main(argv: list[str] | None = None):
         kind = args[1] if len(args) > 1 else "bid"
         _p((extract_spec if kind == "spec" else extract_bid)(args[0]))
     elif cmd == "ui":
-        import subprocess
-        from pathlib import Path
-        subprocess.run([sys.executable, "-m", "streamlit", "run", str(Path(__file__).with_name("ui.py"))])
+        from .ui import main as ui_main
+        ui_main()
         return
     elif cmd == "demo":
         from .demo import run_demo

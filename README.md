@@ -20,14 +20,16 @@ Optional: copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` to let Claud
 ## Job workspace
 
 ```bash
-procura ui          # opens http://localhost:8501
+procura ui          # landing page at http://localhost:8501, workspace at /app
 ```
 
-- **Jobs:** each job's brief, plan, step status, findings with source chips (hover a chip to see the exact quote), conflicts, bid and compliance tables.
-- **Approvals:** a mock WhatsApp phone. Nothing irreversible happens until you tap yes.
+A single-page workspace (FastAPI + Bootstrap 5, all assets bundled, works offline):
+
+- **Jobs:** plain-English job in, brief to confirm, then a step-by-step pipeline. Every finding shows its evidence state, the exact quote and source chips (file, page, clause, row). Bid, compliance and schedule tables. Conflicts are called out.
+- **Mock WhatsApp phone:** approvals arrive as chat messages with Approve / Decline. Nothing irreversible happens without a yes.
 - **Daily report:** done, blockers, next 24 hours, learnings, per job.
 - **Ledger:** every step, specialist call, approval, action and event.
-- Sidebar: start demo jobs or your own, **Next day** to simulate time passing, **Restart** to kill the agent and resume from saved state.
+- **Next day** simulates time passing (replies, slips, failures). **Restart agent** kills the agent and resumes from saved state without repeating anything.
 
 ## Use it from Amber (MCP)
 
