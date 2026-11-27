@@ -67,7 +67,9 @@ def job_view(jid: str) -> dict:
         steps.append({**{k: s[k] for k in ("id", "seq", "skill", "goal", "status")},
                       "recovered": errs.count(s["skill"]), "result": s["result"]})
     job = e.store.job(jid)
-    return {**st, "text": job["text"], "steps": steps,
+    actions = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"]}
+               for a in e.store.actions(jid)]
+    return {**st, "text": job["text"], "steps": steps, "actions": actions, "decisions": e.store.decisions(jid),
             "conflicts": e.store.conflicts(jid)}
 
 
@@ -145,6 +147,56 @@ def restart():
 def reset():
     S.reset()
     return {"ok": True}
+
+
+@app.get("/api/jobs/{jid}/ledger")
+def job_ledger(jid: str):
+    return S.engine.store.ledger(jid)
+
+
+@app.get("/api/skills")
+def skills():
+    return [sk.model_dump() for sk in S.engine.registry.skills.values()]
+
+
+@app.get("/api/documents")
+def documents():
+    root = S.engine.project.root
+    out = []
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.suffix.lower() in (".pdf", ".csv", ".json") and "extracted" not in p.parts:
+            rel = p.relative_to(root).as_posix()
+            kind = "Spec" if "spec" in p.name.lower() else "Quote" if "quote" in p.name.lower() else \
+                   "Log" if p.suffix == ".csv" else "Data"
+            out.append({"path": rel, "name": p.name, "kind": kind, "type": p.suffix[1:].upper(), "bytes": p.stat().st_size})
+    return out
+
+
+@app.get("/docs/{path:path}")
+def doc(path: str):
+    root = S.engine.project.root.resolve()
+    f = (root / path).resolve()
+    if root not in f.parents or not f.is_file():
+        raise HTTPException(404)
+    return FileResponse(f)
+
+
+class WhatIf(BaseModel):
+    required_on_site: str | None = None
+    budget_usd: int | None = None
+    exclude_vendors: list[str] | None = None
+
+
+@app.post("/api/jobs/{jid}/whatif")
+def whatif(jid: str, body: WhatIf):
+    from .whatif import simulate
+    S.engine.store.log("human", "whatif_run", body.model_dump(exclude_none=True), jid)
+    return simulate(S.engine, jid, body.model_dump(exclude_none=True))
+
+
+@app.get("/api/jobs/{jid}/decisions")
+def decisions(jid: str):
+    return S.engine.store.decisions(jid)
 
 
 @app.get("/api/report")

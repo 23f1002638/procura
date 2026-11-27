@@ -20,10 +20,13 @@ class Skill(BaseModel):
     outputs: str = ""
     action_class: str = "read"
     mock: bool = False
+    recipe: list[dict] | None = None      # learned skills: a saved recipe of safe building blocks
+    learned_from: str | None = None
 
 
 class Registry:
     def __init__(self, folder: str | Path):
+        self.folder = Path(folder)
         self.skills: dict[str, Skill] = {}
         for p in sorted(Path(folder).glob("*.yaml")):
             s = Skill(**yaml.safe_load(p.read_text()))

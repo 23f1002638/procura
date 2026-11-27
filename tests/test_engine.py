@@ -59,13 +59,17 @@ def test_restart_does_not_duplicate(engine, tmp_path):
 def test_cheapest_bid_failing_spec_opens_conflict(engine):
     j = engine.confirm_brief(engine.start_job(SWITCHGEAR)["job_id"])
     assert any("Vendor A" in c["summary"] for c in j["open_conflicts"])
-    po = j["pending_approvals"][0]["payload"]
+    rfi = [p for p in j["pending_approvals"] if p["kind"] == "send_rfi"]
+    assert rfi and rfi[0]["payload"]["vendor"].startswith("Vendor A")   # asks before ordering
+    assert not [p for p in j["pending_approvals"] if p["kind"] == "issue_purchase_order"]
+    j = engine.approve(rfi[0]["action_id"], approve=False) and engine.status(j["job_id"])
+    po = [p for p in j["pending_approvals"] if p["kind"] == "issue_purchase_order"][0]["payload"]
     assert po["vendor"].startswith("Vendor B")       # cheapest eligible, not cheapest overall
     assert po["amount_usd"] == 347000                # maths done in code
 
 
 def test_unknown_job_says_skill_missing(engine):
-    j = engine.confirm_brief(engine.start_job("Which deliveries next week clash with the crane schedule?")["job_id"])
+    j = engine.confirm_brief(engine.start_job("Book a hotel for the commissioning team")["job_id"])
     assert j["steps"][0]["skill"] == "_missing_skill"
     assert j["status"] == "waiting_on_human"
 
@@ -74,7 +78,7 @@ def test_tool_failure_is_retried(engine):
     jid = engine.start_job(SWITCHGEAR)["job_id"]
     engine.send_event("tool_failure", {"skill": "schedule_check", "times": 1}, jid)
     j = engine.confirm_brief(jid)
-    assert all(s["status"] == "done" for s in j["steps"])
+    assert all(s["status"] == "done" for s in j["steps"] if s["skill"] != "_propose_award")
     assert any(l["kind"] == "step_error" for l in engine.store.ledger(jid))
 
 

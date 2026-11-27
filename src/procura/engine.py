@@ -17,7 +17,9 @@ from .store import Store, now
 
 MAX_ATTEMPTS = 3
 NO_REPLY_DAYS = 3          # chase again if a vendor stays silent this long
-RERUNNABLE = {"_track_replies"}   # waiting steps that re-check themselves every run
+RFI_TIMEOUT_DAYS = 3       # stop holding an order for an unanswered clarification request after this long
+RERUNNABLE = {"_track_replies", "_propose_award"}   # waiting steps that re-check themselves every run
+PROCUREMENT_STEPS = ("bid_compare", "spec_compliance", "schedule_check", "_verify_award", "_clarify", "_propose_award")
 
 
 class Engine:
@@ -29,10 +31,11 @@ class Engine:
         self.outbox = Path(outbox_path or Path(db_path).with_suffix(".outbox.jsonl"))
         self._fail_budget: dict[str, int] = {}   # injected tool failures from events
         self._failures_applied: set[str] = set()
+        self._cause: str | None = None
 
     # ------------------------------------------------------------ jobs
     def start_job(self, text: str) -> dict:
-        brief, steps = planner.plan(text, self.registry)
+        brief, steps = planner.plan(text, self.registry, self.project.root)
         jid = self.store.create_job(text, brief)
         for i, s in enumerate(steps):
             self.store.add_step(jid, i, s["skill"], s["goal"], s.get("inputs", {}))
@@ -63,9 +66,9 @@ class Engine:
         job = self.store.job(jid)
         if job["status"] == "awaiting_brief_confirmation":
             return self.status(jid)
-        self.project.overlays["submittal"] = self.store.record_overlay("submittal")
+        self._refresh_overlays()
         self._handle_events(jid)
-        self.project.overlays["submittal"] = self.store.record_overlay("submittal")
+        self._refresh_overlays()
         state = {s["skill"]: s["result"] for s in self.store.steps(jid) if s["status"] == "done"}
         for s in self.store.steps(jid):
             if s["status"] == "waiting" and s["skill"] in RERUNNABLE:
@@ -88,6 +91,10 @@ class Engine:
             state[s["skill"]] = res.model_dump(mode="json")
         self._refresh_job_status(jid)
         return self.status(jid)
+
+    def _refresh_overlays(self):
+        self.project.overlays["submittal"] = self.store.record_overlay("submittal")
+        self.project.overlays["bid_amendment"] = self.store.record_overlay("bid_amendment")
 
     def _run_step(self, ctx: Ctx, s: dict) -> Result | None:
         self.store.set_step(s["id"], status="running", attempts=s["attempts"] + 1)
@@ -142,56 +149,203 @@ class Engine:
 
     # ------------------------------------------------------------ internal steps
     def _verify_award(self, ctx: Ctx, inputs: dict) -> Result:
-        """Cross-check specialists. Disagreements become conflicts, never averages."""
+        """Cross-check specialists. Disagreements become conflicts, never averages. Each new decision is versioned."""
+        from .decide import decide
         ranking = (ctx.state.get("bid_compare") or {}).get("data", {}).get("ranking", [])
         matrix = (ctx.state.get("spec_compliance") or {}).get("data", {}).get("matrix", {})
         sched = (ctx.state.get("schedule_check") or {}).get("data", {})
         if not ranking or not matrix:
             return Result(step="_verify_award", status="needs_human", confidence=0.0,
                           findings=[Finding(text="Missing specialist results; cannot verify", state=ES.MISSING)]).finalize()
-        findings, eligible = [], []
-        for r in ranking:
-            v = r["vendor"]
-            ok_spec = matrix.get(v, {}).get("passes_mandatory", False)
-            ok_time = sched.get(v, {}).get("on_time", False)
-            ok_budget = r["within_budget"]
-            ok_math = r.get("arithmetic_ok", True)
-            if r["rank"] == 1 and not (ok_spec and ok_time and ok_budget and ok_math):
-                why = [x for x, ok in (("fails a mandatory spec item", ok_spec), ("arrives late", ok_time),
-                                       ("over budget", ok_budget), ("has a quote total that doesn't add up", ok_math)) if not ok]
-                cid = self.store.open_conflict(ctx.job_id, f"Cheapest bid {v} {' and '.join(why)}",
-                                               {"vendor": v, "bid_rank": 1, "spec_ok": ok_spec, "on_time": ok_time})
-                findings.append(Finding(text=f"Conflict {cid}: bid comparison ranks {v} first, but it {' and '.join(why)}",
-                                        state=ES.CONTRADICTED, severity="high",
-                                        sources=[Source(type="bid", ref=r["file"])]))
-            if ok_spec and ok_time and ok_budget and ok_math:
-                eligible.append(r)
-        if not eligible:
-            return Result(step="_verify_award", status="blocked", confidence=0.9, findings=findings,
-                          needs_human=True, next_action="No vendor passes spec, schedule and budget. Re-bid or relax a constraint.")
-        pick = eligible[0]
-        findings.append(Finding(text=f"Recommend {pick['vendor']}: lowest true cost (${pick['true_total_usd']:,}) "
-                                     f"that passes every mandatory spec item, arrives on time and has a quote that adds up",
+        d = decide(ranking, matrix, sched)
+        findings, keep = [], set()
+        top = ranking[0]
+        why = d["vendors"][top["vendor"]]["why_not"]
+        if why:
+            summary = f"Cheapest bid {top['vendor']} {' and '.join(why)}"
+            keep.add(summary)
+            cid = self.store.open_conflict(ctx.job_id, summary, {"vendor": top["vendor"], "why": why})
+            findings.append(Finding(text=f"Conflict {cid}: bid comparison ranks {top['vendor']} first, but it {' and '.join(why)}",
+                                    state=ES.CONTRADICTED, severity="high", sources=[Source(type="bid", ref=top["file"])]))
+        self.store.resolve_conflicts(ctx.job_id, keep, "No longer true after new evidence")
+        day = self.store.job(ctx.job_id)["sim_day"]
+        cause = self._cause or "Initial analysis of the bids, spec and schedule"
+        pick = d["pick"]
+        if not pick:
+            self.store.add_decision(ctx.job_id, None, None, "No vendor passes spec, schedule, budget and arithmetic",
+                                    cause, [], day)
+            return Result(step="_verify_award", status="blocked", confidence=0.9, findings=findings, needs_human=True,
+                          data={"decision": d},
+                          next_action="No vendor passes spec, schedule and budget. Re-bid or relax a constraint.")
+        reason = (f"Lowest true cost (${pick['true_total_usd']:,}) that passes every mandatory spec item, "
+                  f"arrives on time and has a quote that adds up")
+        evidence = [{"type": "bid", "ref": pick["file"]}] + ([{"type": "email", "ref": cause}] if self._cause else [])
+        self.store.add_decision(ctx.job_id, pick["vendor"], pick["true_total_usd"], reason, cause, evidence, day)
+        findings.append(Finding(text=f"Recommend {pick['vendor']}: {reason[0].lower()}{reason[1:]}",
                                 sources=[Source(type="bid", ref=pick["file"])]))
         return Result(step="_verify_award", confidence=0.85, findings=findings,
-                      data={"recommended": pick, "eligible": [e["vendor"] for e in eligible]})
+                      data={"recommended": pick, "eligible": d["eligible"], "decision": d})
+
+    def _clarify(self, ctx: Ctx, inputs: dict) -> Result:
+        """Before ordering, ask cheaper vendors that only fail on spec whether they can comply (an RFI)."""
+        d = (ctx.state.get("_verify_award") or {}).get("data", {}).get("decision")
+        if not d:
+            return Result(step="_clarify", confidence=1.0)
+        pick = d["pick"]
+        limit = pick["true_total_usd"] if pick else float("inf")
+        findings, sent = [], []
+        for v, info in d["vendors"].items():
+            only_spec = info["why_not"] == ["fails a mandatory spec item"]
+            if not (only_spec and info["true_total_usd"] < limit and info["failing_items"]):
+                continue
+            asks = "\n".join(f"- {x['text']} (clause {x['clause']}): your quote shows {x['offered'] if x['offered'] is not None else 'nothing'}"
+                             for x in info["failing_items"])
+            slug = v.split(" (")[0].lower().replace(" ", "")
+            draft = {"idem_key": f"rfi:{ctx.job_id}:{v}:{','.join(x['req'] for x in info['failing_items'])}",
+                     "to": f"sales@{slug}-sample.test", "vendor": v,
+                     "subject": f"RFI: can your switchgear quote meet the spec?",
+                     "body": (f"Hello,\n\nYour quote ({info['file']}) is our lowest price, but it does not meet these "
+                              f"mandatory requirements:\n{asks}\n\nCan you offer a compliant option? If so, please "
+                              "confirm the rating and any price or delivery change.\n\nThanks,\nProject Alpha team"),
+                     "source": {"type": "bid", "ref": info["file"]}}
+            aid, created = self.store.propose_action(ctx.job_id, ctx.step_id, draft["idem_key"], "send_rfi",
+                                                     "irreversible", draft)
+            sent.append({"vendor": v, "action_id": aid, "saving_usd": (limit - info["true_total_usd"]) if pick else None})
+            findings.append(Finding(text=f"{v} is ${limit - info['true_total_usd']:,} cheaper but fails "
+                                         f"{len(info['failing_items'])} mandatory item(s). Drafted a question to them."
+                                    if pick else f"{v} fails {len(info['failing_items'])} mandatory item(s). Drafted a question to them.",
+                                    state=ES.PARTIAL, sources=[Source(type="bid", ref=info["file"])]))
+        return Result(step="_clarify", confidence=0.9, findings=findings, data={"rfis": sent},
+                      next_action="Approve the clarification request" if sent else None)
+
+    def _open_rfis(self, jid: str) -> list[dict]:
+        """RFIs that are pending approval, or sent and not yet answered (and not timed out)."""
+        out, day = [], self.store.job(jid)["sim_day"]
+        answered = self.store.record_overlay("rfi")
+        for a in self.store.actions(jid):
+            if a["kind"] != "send_rfi" or a["status"] in ("rejected", "superseded"):
+                continue
+            v = a["payload"]["vendor"]
+            if answered.get(v, {}).get("status") == "answered":
+                continue
+            if a["status"] == "executed" and day - (a["executed_day"] or 0) >= RFI_TIMEOUT_DAYS:
+                continue
+            out.append(a)
+        return out
 
     def _propose_award(self, ctx: Ctx, inputs: dict) -> Result:
         rec = (ctx.state.get("_verify_award") or {}).get("data", {}).get("recommended")
         if not rec:
             return Result(step="_propose_award", status="blocked", needs_human=True, confidence=0.0)
-        payload = {"vendor": rec["vendor"], "package": inputs.get("package"), "amount_usd": rec["true_total_usd"],
-                   "source": rec["file"]}
-        aid, _ = self.store.propose_action(ctx.job_id, ctx.step_id, f"po:{ctx.job_id}:{inputs.get('package')}",
+        waiting = self._open_rfis(ctx.job_id)
+        if waiting:
+            names = ", ".join(a["payload"]["vendor"] for a in waiting)
+            return Result(step="_propose_award", status="waiting", confidence=0.9,
+                          findings=[Finding(text=f"Holding the order for {rec['vendor']} until {names} answer"
+                                                 f" (or {RFI_TIMEOUT_DAYS} days pass).", state=ES.PARTIAL)],
+                          next_action=f"Waiting on {names}")
+        pkg = inputs.get("package")
+        for a in self.store.actions(ctx.job_id, "pending_approval"):
+            if a["kind"] == "issue_purchase_order" and a["payload"]["vendor"] != rec["vendor"]:
+                self.store.set_action(a["id"], status="superseded")
+                self.store.log("procura", "action_superseded", {"action_id": a["id"], "vendor": a["payload"]["vendor"],
+                                                                "by": rec["vendor"]}, ctx.job_id)
+        done = [a for a in self.store.actions(ctx.job_id, "executed") if a["kind"] == "issue_purchase_order"]
+        if done and done[0]["payload"]["vendor"] != rec["vendor"]:
+            self.store.open_conflict(ctx.job_id, f"A PO was already issued to {done[0]['payload']['vendor']}, "
+                                                 f"but new evidence favours {rec['vendor']}", {})
+        payload = {"vendor": rec["vendor"], "package": pkg, "amount_usd": rec["true_total_usd"], "source": rec["file"]}
+        aid, _ = self.store.propose_action(ctx.job_id, ctx.step_id, f"po:{ctx.job_id}:{pkg}:{rec['vendor']}:{rec['true_total_usd']}",
                                            "issue_purchase_order", "irreversible", payload)
         return Result(step="_propose_award", confidence=0.9, data={"action_id": aid, **payload},
                       next_action=f"Approve purchase order {aid} for {rec['vendor']}")
+
+    def _compose(self, ctx: Ctx, inputs: dict) -> Result:
+        """Runs a recipe of safe building blocks and reports each row with the table rows it came from."""
+        from .recipes import run
+        out = run(inputs["recipe"], self.project.root, ctx.today)
+        findings = []
+        for r in out["rows"]:
+            groups: dict[str, list[str]] = {}
+            for k, v in r.items():
+                if k == "_src" or "." not in k:
+                    continue
+                t, c = k.split(".", 1)
+                if c != "date" or not groups.get(t):
+                    groups.setdefault(t, []).append(v if c == "id" else f"{c} {v}")
+            text = "  ↔  ".join(f"{t}: " + ", ".join(vals) for t, vals in groups.items())
+            findings.append(Finding(text=text, state=ES.CONTRADICTED, severity="high",
+                                    sources=[Source(**s_) for s_ in r["_src"]]))
+        if not out["rows"]:
+            findings.append(Finding(text="Nothing found for this question in the project tables.", state=ES.VERIFIED))
+        learned = inputs.get("skill")
+        return Result(step="_compose", confidence=0.9 if learned else 0.75, findings=findings,
+                      data={"steps": out["steps"], "recipe": inputs["recipe"], "count": len(out["rows"]), "skill": learned},
+                      next_action=None if learned else "Check the working, then decide whether to save it as a skill")
+
+    def _offer_skill(self, ctx: Ctx, inputs: dict) -> Result:
+        comp = (ctx.state.get("_compose") or {}).get("data", {})
+        if not comp.get("recipe"):
+            return Result(step="_offer_skill", confidence=1.0)
+        q = inputs.get("question", "")
+        stop = {"which", "what", "the", "with", "next", "week", "this", "and", "for", "are", "any", "our", "does", "do"}
+        words = [w for w in re.findall(r"[a-z]+", q.lower()) if len(w) > 2 and w not in stop]
+        name = "learned_" + "_".join(words[:3])
+        payload = {"name": name, "title": q.rstrip("?")[:60], "description": "Learned skill: " + "; ".join(comp["steps"]),
+                   "keywords": sorted(set(words))[:8], "recipe": comp["recipe"], "learned_from": ctx.job_id,
+                   "subject": f"Save as a new skill: {q.rstrip('?')}"}
+        aid, _ = self.store.propose_action(ctx.job_id, ctx.step_id, f"skill:{name}", "save_skill", "irreversible", payload)
+        return Result(step="_offer_skill", confidence=0.9, data={"action_id": aid, "name": name},
+                      next_action="Approve to save this as a reusable skill")
 
     def _missing_skill(self, ctx: Ctx, inputs: dict) -> Result:
         return Result(step="_missing_skill", status="needs_human", confidence=0.0,
                       findings=[Finding(text="I don't have a skill for this job yet. Closest skills: "
                                              + (", ".join(inputs.get("closest") or []) or "none"), state=ES.MISSING)],
                       next_action="Add a skill to the registry, or tell me how to break this job down").finalize()
+
+    # ------------------------------------------------------------ RFI replies
+    def _apply_rfi_reply(self, jid: str, e: dict, day: int) -> bool:
+        p = e["payload"]
+        v = p.get("vendor")
+        asked = [a for a in self.store.actions(jid, "executed") if a["kind"] == "send_rfi" and a["payload"]["vendor"] == v]
+        if not asked:
+            self.store.log("procura", "rfi_reply_unsolicited", {"vendor": v, "note": "No question was sent; held for review"}, jid)
+            return False
+        body = p.get("body", "")
+        src = f"reply from {v} on day {day}"
+        if re.search(r"\b(cannot|can't|unable|not able|no compliant)\b", body, re.I):
+            self.store.update_record("rfi", v, "status", "answered", src, day, jid)
+            self.store.update_record("rfi", v, "result", "declined", src, day, jid)
+            self.store.log("procura", "rfi_answered", {"vendor": v, "result": "declined", "quote": body[:200]}, jid)
+            self._cause = f"{v} said they cannot comply"
+            return True
+        fields = {}
+        if m := re.search(r"(\d{2,3})\s*kA", body):
+            fields["sccr_ka"] = int(m.group(1))
+        if m := re.search(r"(\d{3,5})\s*A\b", body):
+            fields["main_bus_a"] = int(m.group(1))
+        if m := re.search(r"(\d+)[- ]month", body, re.I):
+            fields["warranty_months"] = int(m.group(1))
+        if m := re.search(r"(?:additional|extra|add|plus|\+)\s*\$?\s?([\d,]+)", body, re.I):
+            fields["price_add"] = int(m.group(1).replace(",", ""))
+        if m := re.search(r"(\d+)\s*weeks", body, re.I):
+            fields["delivery_weeks"] = int(m.group(1))
+        if not fields:
+            self.store.log("procura", "rfi_reply_unclear", {"vendor": v, "quote": body[:200]}, jid)
+            return False
+        for f, val in fields.items():
+            self.store.update_record("bid_amendment", v, f, val, src, day, jid)
+        self.store.update_record("bid_amendment", v, "quote", body[:300], src, day, jid)
+        self.store.update_record("bid_amendment", v, "source", src, src, day, jid)
+        self.store.update_record("rfi", v, "status", "answered", src, day, jid)
+        self.store.log("procura", "rfi_answered", {"vendor": v, "result": "amended", "changes": fields, "quote": body[:200]}, jid)
+        self._cause = f"{v} replied: " + ", ".join(
+            {"sccr_ka": f"{fields.get('sccr_ka')} kA rating", "main_bus_a": f"{fields.get('main_bus_a')} A bus",
+             "warranty_months": f"{fields.get('warranty_months')}-month warranty",
+             "price_add": f"+${fields.get('price_add', 0):,}", "delivery_weeks": f"{fields.get('delivery_weeks')} weeks delivery"}[k]
+            for k in fields)
+        return True
 
     # ------------------------------------------------------------ replies
     _PROMISE = re.compile(r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week|"
@@ -295,6 +449,14 @@ class Engine:
         a = self.store.action(aid)
         if a["status"] != "approved" or a["executed_at"]:
             return
+        if a["kind"] == "save_skill":
+            import yaml
+            p = a["payload"]
+            spec = {k: p[k] for k in ("name", "title", "description", "keywords", "recipe", "learned_from")}
+            spec.update(inputs={}, outputs="rows that match, each with its source table rows", action_class="read")
+            (self.registry.folder / f"{p['name']}.yaml").write_text(yaml.safe_dump(spec, sort_keys=False))
+            self.registry = Registry(self.registry.folder)
+            self.store.log("procura", "skill_learned", {"name": p["name"]}, a["job_id"])
         with open(self.outbox, "a") as f:
             f.write(json.dumps({"action_id": aid, "kind": a["kind"], "payload": a["payload"], "at": now()}) + "\n")
         day = (self.store.job(a["job_id"]) or {}).get("sim_day", 0)
@@ -315,6 +477,12 @@ class Engine:
         skills = {s["skill"] for s in self.store.steps(jid)}
         for e in self.store.pending_events(jid):
             k, p = e["kind"], e["payload"]
+            if k == "rfi_reply" and "_clarify" in skills:
+                if self._apply_rfi_reply(jid, e, job["sim_day"]):
+                    for s_ in self.store.steps(jid):
+                        if s_["skill"] in PROCUREMENT_STEPS:
+                            self.store.set_step(s_["id"], status="pending")
+                    self.store.log("conductor", "rerun_after_event", {"skill": "bid_compare", "event": k}, jid)
             if k == "reply_received" and "_track_replies" in skills:
                 self._apply_reply(jid, e, job["sim_day"])
                 for s in self.store.steps(jid):

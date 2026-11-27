@@ -77,6 +77,18 @@ CREATE TABLE IF NOT EXISTS record_updates (
     sim_day INTEGER,
     at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS decisions (
+    id TEXT PRIMARY KEY,
+    job_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    day INTEGER,
+    vendor TEXT,
+    amount_usd INTEGER,
+    reason TEXT,
+    cause TEXT,
+    evidence TEXT,
+    at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ledger (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
@@ -84,7 +96,8 @@ CREATE TABLE IF NOT EXISTS ledger (
     actor TEXT NOT NULL,
     kind TEXT NOT NULL,
     detail TEXT,
-    cost_usd REAL DEFAULT 0
+    cost_usd REAL DEFAULT 0,
+    day INTEGER
 );
 """
 
@@ -107,9 +120,13 @@ class Store:
 
     # ---------- ledger ----------
     def log(self, actor: str, kind: str, detail: Any = None, job_id: str | None = None, cost_usd: float = 0.0):
+        day = None
+        if job_id:
+            r = self.db.execute("SELECT sim_day FROM jobs WHERE id=?", (job_id,)).fetchone()
+            day = r["sim_day"] if r else None
         self.db.execute(
-            "INSERT INTO ledger(at, job_id, actor, kind, detail, cost_usd) VALUES (?,?,?,?,?,?)",
-            (now(), job_id, actor, kind, json.dumps(detail, default=str), cost_usd),
+            "INSERT INTO ledger(at, job_id, actor, kind, detail, cost_usd, day) VALUES (?,?,?,?,?,?,?)",
+            (now(), job_id, actor, kind, json.dumps(detail, default=str), cost_usd, day),
         )
         self.db.commit()
 
@@ -214,6 +231,10 @@ class Store:
 
     # ---------- conflicts ----------
     def open_conflict(self, jid: str, summary: str, details: dict) -> str:
+        same = self.db.execute("SELECT id FROM conflicts WHERE job_id=? AND summary=? AND status='open'",
+                               (jid, summary)).fetchone()
+        if same:
+            return same["id"]
         cid = new_id("C")
         self.db.execute("INSERT INTO conflicts(id, job_id, summary, details) VALUES (?,?,?,?)",
                         (cid, jid, summary, json.dumps(details, default=str)))
@@ -221,8 +242,41 @@ class Store:
         self.log("verifier", "conflict_opened", {"conflict_id": cid, "summary": summary}, jid)
         return cid
 
+    def resolve_conflicts(self, jid: str, keep_summaries: set[str], note: str):
+        for c in self.conflicts(jid):
+            if c["status"] == "open" and c["summary"] not in keep_summaries:
+                self.db.execute("UPDATE conflicts SET status='resolved' WHERE id=?", (c["id"],))
+                self.log("verifier", "conflict_resolved", {"conflict_id": c["id"], "summary": c["summary"], "note": note}, jid)
+        self.db.commit()
+
     def conflicts(self, jid: str) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM conflicts WHERE job_id=?", (jid,))]
+
+    # ---------- decisions (versioned) ----------
+    def decisions(self, jid: str) -> list[dict]:
+        out = []
+        for r in self.db.execute("SELECT * FROM decisions WHERE job_id=? ORDER BY version", (jid,)):
+            d = dict(r)
+            d["evidence"] = json.loads(d["evidence"] or "[]")
+            out.append(d)
+        return out
+
+    def add_decision(self, jid: str, vendor: str | None, amount: int | None, reason: str, cause: str,
+                     evidence: list, day: int | None) -> dict | None:
+        """Stores a new version only when the decision actually changed."""
+        prev = self.decisions(jid)
+        if prev and prev[-1]["vendor"] == vendor and prev[-1]["amount_usd"] == amount:
+            return None
+        did = new_id("D")
+        v = len(prev) + 1
+        self.db.execute("INSERT INTO decisions(id, job_id, version, day, vendor, amount_usd, reason, cause, evidence, at)"
+                        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (did, jid, v, day, vendor, amount, reason, cause, json.dumps(evidence, default=str), now()))
+        self.db.commit()
+        self.log("verifier", "decision_changed" if prev else "decision_made",
+                 {"version": v, "vendor": vendor, "amount_usd": amount, "cause": cause,
+                  "from": prev[-1]["vendor"] if prev else None}, jid)
+        return {"version": v, "vendor": vendor}
 
     # ---------- events ----------
     def add_event(self, kind: str, payload: dict, job_id: str | None = None, sim_day: int | None = None) -> str:

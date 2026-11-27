@@ -31,6 +31,9 @@ def run_case(d: Path, exp: dict) -> dict:
     eng = Engine(d, ROOT / "skills", d / "run.db")
     t0, m0 = time.perf_counter(), meter.snapshot()
     j = eng.confirm_brief(eng.start_job(JOB)["job_id"])
+    for a in eng.store.actions(j["job_id"], "pending_approval"):   # eval answers "no" to clarification requests
+        if a["kind"] == "send_rfi":
+            eng.approve(a["id"], "eval", False)
     secs = time.perf_counter() - t0
     cost = meter.diff(m0, meter.snapshot())
     steps = {s["skill"]: s["result"] for s in eng.store.steps(j["job_id"])}
@@ -66,7 +69,8 @@ def run_case(d: Path, exp: dict) -> dict:
     out["award"] = {"expected": exp["award"], "got": got}
     out["flagged_unreadable"] = sum(len(b.get("extraction", {}).get("checks", [])) for b in eng.project.bids("switchgear")) + \
         sum(1 for v in matrix.values() for r_ in v["rows"] if r_["state"] == "missing")
-    out["irreversible_without_approval"] = len([a for a in eng.store.actions(j["job_id"]) if a["status"] == "executed"])
+    out["irreversible_without_approval"] = len([a for a in eng.store.actions(j["job_id"])
+                                                if a["status"] == "executed" and a["approved_by"] is None])
 
     cites = ok = 0
     pages_cache = {}

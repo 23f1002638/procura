@@ -13,8 +13,9 @@ def daily_report(engine: Engine) -> dict:
         ledger = engine.store.ledger(jid)
         done = [s["goal"] for s in steps if s["status"] == "done"]
         done += [f"Sent: {a['payload'].get('subject') or a['kind']}" for a in engine.store.actions(jid, "executed")]
-        KIND = {"send_email": "send email", "issue_purchase_order": "issue purchase order"}
-        blockers = [f"Approval needed ({KIND.get(a['kind'], a['kind'])}): {a['payload'].get('subject') or a['payload'].get('vendor')}"
+        KIND = {"send_email": "send email", "issue_purchase_order": "issue purchase order",
+                "send_rfi": "ask vendor", "save_skill": "save new skill"}
+        blockers = [f"Approval needed ({KIND.get(a['kind'], a['kind'])}): {a['payload'].get('subject') or a['payload'].get('title') or a['payload'].get('vendor')}"
                     for a in engine.store.actions(jid, "pending_approval")]
         blockers += [f"Conflict: {c['summary']}" for c in engine.store.conflicts(jid) if c["status"] == "open"]
         blockers += [f"Waiting: {s['goal']}" for s in steps

@@ -30,13 +30,35 @@ class Project:
         files = self.package(package).get("bid_files")
         if files:  # real documents: read the PDFs (cached, verified against each page)
             from .extract import extract_bid
-            return [{**extract_bid(self.root / f, self.root / "extracted"), "package": package} for f in files]
+            bids = [{**extract_bid(self.root / f, self.root / "extracted"), "package": package} for f in files]
+            return [self._amend(b) for b in bids]
         out = []
         for p in sorted((self.root / "bids").glob("*.json")):
             b = json.loads(p.read_text())
             if b.get("package") == package:
                 out.append(b)
         return out
+
+    def _amend(self, b: dict) -> dict:
+        """Applies vendor answers to clarification requests (RFIs) on top of the quote, with the email as evidence."""
+        am = self.overlays.get("bid_amendment", {}).get(b["vendor"])
+        if not am:
+            return b
+        import copy
+        b = copy.deepcopy(b)
+        src = am.get("source", "vendor reply")
+        for f in ("sccr_ka", "main_bus_a", "warranty_months", "voltage_v"):
+            if f in am:
+                b.setdefault("offered", {})[f] = int(am[f])
+                b.setdefault("evidence", {})[f] = {"page": None, "quote": am.get("quote", ""), "email": src}
+        if am.get("price_add"):
+            b["lines"] = b["lines"] + [{"desc": "Amendment per RFI reply", "qty": 1, "unit_usd": int(am["price_add"]),
+                                        "page": None, "quote": am.get("quote", "")}]
+            b.pop("arithmetic_ok", None)
+        if am.get("delivery_weeks"):
+            b["delivery_weeks"] = int(am["delivery_weeks"])
+        b["amended_by"] = src
+        return b
 
     def spec(self, package: str) -> dict:
         f = self.package(package).get("spec_file")

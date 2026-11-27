@@ -5,413 +5,510 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Procura</title>
 <link href="/static/vendor/fonts.css" rel="stylesheet">
-<link href="/static/vendor/bootstrap.min.css" rel="stylesheet">
 <link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
 <style>
 :root{
-  --paper:#f3eee4; --card:#fbf8f2; --ink:#151413; --ink2:#3b3732; --muted:#7c7569; --line:#e2d9c9; --line2:#d6ccb9;
-  --red:#b3261e; --red-soft:#f6e3dc; --red-line:#e8b9ad;
+  --side:#ece5d8; --paper:#f5f1e9; --card:#fdfbf7; --ink:#151413; --ink2:#3b3732; --muted:#7c7569; --line:#e3dacb; --line2:#d3c8b5;
+  --red:#b3261e; --red-soft:#f7e5df; --red-line:#ebbcb1; --hover:#e3dacb;
   --serif:'Times New Roman',Times,'Liberation Serif',serif; --sans:Inter,system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
 }
-*{-webkit-font-smoothing:antialiased}
-html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14.5px}
-a{color:inherit}
-.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.serif{font-family:var(--serif)}
 .mono{font-family:var(--mono)}
-.caps{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted)}
-.red{color:var(--red)!important}
 .muted{color:var(--muted)}
-hr.rule{border:0;border-top:1px solid var(--line);opacity:1;margin:0}
+.red{color:var(--red)}
+.caps{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--muted)}
 
-/* header */
-.top{position:sticky;top:0;z-index:30;background:var(--ink);color:var(--paper)}
-.top-in{max-width:1280px;margin:0 auto;height:68px;display:flex;align-items:center;gap:36px;padding:0 32px}
-.logo{font-family:var(--serif);font-size:30px;line-height:1;text-decoration:none}
-.logo b{color:#e0675c;font-weight:400}
-.top .logo{color:var(--paper)}
-.nav a{text-decoration:none;color:#a79f91;font-weight:500;margin-right:24px;padding:24px 0;border-bottom:2px solid transparent}
-.nav a.on{color:var(--paper);border-bottom-color:#e0675c}
-.nav a:hover{color:var(--paper)}
-.day{font-size:13px;color:#a79f91;text-align:right;line-height:1.25}
-.day b{font-family:var(--serif);font-size:21px;font-weight:400;color:var(--paper)}
-.b{border-radius:999px;font-weight:500;font-size:13.5px;padding:8px 16px;border:1px solid var(--line2);background:transparent;color:var(--ink);display:inline-flex;align-items:center;gap:7px;transition:.15s;white-space:nowrap}
-.b:hover{background:var(--card);border-color:var(--ink)}
-.b.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.b.ink:hover{background:#000}
-.b.redb{background:var(--red);border-color:var(--red);color:#fff}
-.b.redb:hover{background:#951c16}
-.b.sm{padding:5px 12px;font-size:12.5px}
-.b.icon{padding:8px 11px;position:relative}
-.top .b{color:var(--paper);border-color:#3b3732}
-.top .b:hover{background:#26231f;border-color:#6d665b}
-.top .b.ink{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-.top .b.ink:hover{background:#fff}
-.count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--ink)}
+/* shell */
+.shell{display:grid;grid-template-columns:256px minmax(0,1fr);height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side-top{padding:18px 16px 10px}
+.logo{font-family:var(--serif);font-size:28px;line-height:1;display:block;padding:2px 6px 16px}
+.logo b{color:var(--red);font-weight:400}
+.newjob{width:100%;display:flex;align-items:center;gap:8px;justify-content:center;background:var(--ink);color:var(--paper);border:0;border-radius:10px;padding:10px;font-weight:600;font-size:13.5px}
+.newjob:hover{background:#000}
+.nav{padding:8px 10px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);font-weight:500;font-size:13.5px}
+.nav a i{font-size:15px;width:18px;text-align:center;color:var(--muted)}
+.nav a:hover{background:var(--hover)}
+.nav a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.nav a.on i{color:var(--ink)}
+.nav .n{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:0 7px;min-width:20px;text-align:center}
+.recent{flex:1;overflow-y:auto;padding:6px 10px 10px;min-height:0}
+.recent .caps{padding:10px 10px 6px}
+.recent a{display:block;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent a:hover{background:var(--hover)}
+.recent a.on{background:var(--card);color:var(--ink);font-weight:500}
+.recent a .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--line2);vertical-align:1px}
+.recent a .d.need{background:var(--red)}.recent a .d.done{background:var(--ink)}
+.sim{margin:10px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--paper)}
+.sim .day{font-family:var(--serif);font-size:22px;line-height:1}
+.sim .row{display:flex;gap:6px;margin-top:10px}
+.sb{flex:1;white-space:nowrap;border:1px solid var(--line2);background:var(--card);border-radius:8px;padding:6px 6px;font-size:12px;font-weight:500;display:flex;gap:6px;align-items:center;justify-content:center}
+.sb:hover{border-color:var(--ink)}
+.main{min-width:0;overflow-y:auto;height:100vh}
 
-/* page */
-.wrap{max-width:1280px;margin:0 auto;padding:36px 32px 80px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:56px}
-@media(max-width:980px){.wrap{grid-template-columns:1fr}}
-
-/* job list */
-.jl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 18px}
-.jl-item{display:block;padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer;text-decoration:none}
-.jl-item:last-of-type{border-bottom:0}
-.jl-item .t{font-size:14px;line-height:1.4;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
-.jl-item.on .t{color:var(--ink);font-weight:600}
-.jl-item.on{position:relative}
-.jl-item.on::before{content:"";position:absolute;left:-18px;top:16px;bottom:16px;width:2px;background:var(--ink)}
-.jl-item .st{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted)}
-.jl-item .st.need{color:var(--red)}
-.jl-item .st.done{color:var(--ink)}
-.prog{display:flex;gap:3px;margin-top:10px}
-.prog i{flex:1;height:3px;background:var(--line);border-radius:2px}
-.prog i.d{background:var(--ink)}
-.prog i.w{background:var(--red)}
-
-/* story */
-.kicker{display:flex;gap:14px;align-items:center}
-.status{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line2)}
-.status.need{color:var(--red);border-color:var(--red-line);background:var(--red-soft)}
-.status.done{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-h1.title{font-family:var(--serif);font-weight:400;font-size:44px;line-height:1.08;letter-spacing:-.015em;margin:14px 0 0;max-width:860px}
-
-.strip{display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.strip span{display:flex;gap:6px;align-items:center}
-.strip b{font-family:var(--serif);font-weight:400;font-size:16px}
-.strip span.d{color:var(--ink)}
-.strip span.n{color:var(--red);font-weight:600}
-.strip i{width:28px;height:1px;background:var(--line2)}
-.attn{margin-top:26px;border:1px solid var(--red-line);background:var(--card);border-radius:16px;overflow:hidden}
-.attn-h{background:var(--red);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;letter-spacing:.02em}
-.attn-row{padding:16px 18px;display:flex;gap:16px;align-items:flex-start;border-top:1px solid var(--line)}
-.attn-row:first-of-type{border-top:0}
-.attn-row .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--red-soft);color:var(--red);flex:none}
-.attn-row .what{font-weight:600}
-.msg{margin-top:10px;padding:12px 14px;background:var(--paper);border-radius:10px;font-size:13px;color:var(--ink2);white-space:pre-line;border:1px solid var(--line)}
-
-.stage{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:30px 32px;background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:16px;box-shadow:0 1px 0 rgba(0,0,0,.02),0 12px 30px -18px rgba(60,40,10,.18)}
-.stage .num{font-family:var(--serif);font-size:34px;line-height:1;color:var(--red)}
-.stage h2{font-family:var(--serif);font-weight:400;font-size:32px;margin:0 0 4px;line-height:1.1}
-.stage .lede{color:var(--muted);margin-bottom:18px}
-.stage.dim{opacity:.4}
-
-.brief{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
-.brief>div{padding:12px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.brief .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.brief .v{font-weight:500;margin-top:2px}
-
-.plan{list-style:none;padding:0;margin:0;counter-reset:p}
-.plan li{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-top:1px dashed var(--line2)}
-.plan li:first-child{border-top:0}
-.chk{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;font-size:12px;margin-top:1px;color:var(--muted)}
-.chk.done{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.chk.waiting{border-color:var(--red);color:var(--red)}
-.chk.blocked,.chk.failed{background:var(--red);border-color:var(--red);color:#fff}
-.plan .nm{font-weight:600}
-.plan .gl{color:var(--muted);font-size:13.5px}
-.tagline{font-size:11.5px;color:var(--muted);margin-left:6px}
-
-.grp{margin-bottom:22px}
-.grp-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
-.grp-h .nm{font-weight:600}
-.okline{display:flex;gap:8px;align-items:center;color:var(--ink2);font-size:13.5px;padding:6px 0}
-.fd{display:flex;gap:12px;padding:10px 0}
-.fd .m{width:20px;flex:none;text-align:center;font-weight:700;margin-top:1px}
-.fd.contradicted .m,.fd.missing .m{color:var(--red)}
-.fd.verified .m{color:var(--ink)}
-.fd.partially_verified .m{color:var(--muted)}
-.fd .tx{line-height:1.5}
-.fd .ev{margin-top:6px;font-size:12.5px;color:var(--muted)}
-.fd .q{font-family:var(--mono);font-size:12px;color:var(--ink2);background:var(--paper);border:1px solid var(--line);padding:2px 7px;border-radius:6px}
-.src{font-size:12px;color:var(--ink2);border-bottom:1px dotted var(--muted);margin-right:10px;cursor:help;white-space:nowrap}
-.more{background:none;border:0;padding:4px 0;color:var(--ink);font-weight:500;font-size:13px;border-bottom:1px solid var(--ink)}
-.hidden{display:none}
-
-.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0 6px;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.tbl th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
-.tbl td{padding:10px 12px;border-bottom:1px solid var(--line)}
+/* generic */
+.page{max-width:1040px;margin:0 auto;padding:40px 40px 80px}
+.ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:24px}
+.ph h1{font-family:var(--serif);font-weight:400;font-size:40px;line-height:1.05;letter-spacing:-.01em}
+.ph p{color:var(--muted);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.btn{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;border:1px solid var(--line2);background:var(--card);color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.ink:hover{background:#000}
+.btn.redb{background:var(--red);border-color:var(--red);color:#fff}
+.btn.redb:hover{background:#951c16}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2);white-space:nowrap}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line2)}
+.status.need{border-color:var(--red-line);background:var(--red-soft);color:var(--red)}.status.need::before{background:var(--red)}
+.status.done{background:var(--ink);color:var(--paper);border-color:var(--ink)}.status.done::before{background:var(--paper)}
+.status.wait::before{background:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:10px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#faf6ef}
 .tbl .n{text-align:right;font-variant-numeric:tabular-nums}
 .x{color:var(--red);font-weight:600}
+.empty{padding:48px;text-align:center;color:var(--muted)}
 
-.stage.final{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.stage.final .lede{color:#a79f91}
-.stage.final .num{color:#e0675c}
-.outcome{font-family:var(--serif);font-size:32px;line-height:1.2;max-width:820px}
-.outcome em{font-style:italic;color:#f0b9ad}
+/* composer */
+.composer{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:14px 14px 10px;box-shadow:0 10px 30px -18px rgba(60,40,10,.25)}
+.composer:focus-within{border-color:var(--ink)}
+.composer textarea{width:100%;border:0;outline:0;background:transparent;resize:none;font:inherit;font-size:15px;min-height:52px;color:var(--ink)}
+.composer .bar{display:flex;align-items:center;gap:8px;margin-top:6px}
+.send{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:16px}
+.send:hover{background:var(--red)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:13px;background:transparent;color:var(--ink2);text-align:left}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip b{font-weight:600;color:var(--ink)}
 
-/* empty */
-.hero{padding:40px 0}
-.hero h1{font-family:var(--serif);font-weight:400;font-size:64px;line-height:1;letter-spacing:-.02em}
-.ex{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:18px 0;font-size:16px;color:var(--ink2)}
-.ex:hover{color:var(--ink)}
-.ex:last-child{border-bottom:1px solid var(--line)}
-.ex .tg{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+/* home */
+.hero{text-align:center;padding:70px 0 26px}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:54px;line-height:1;letter-spacing:-.015em}
+.hero p{color:var(--muted);margin-top:10px;font-size:15px}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px}
+.list-h{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.list-h h3{font-family:var(--serif);font-weight:400;font-size:21px}
+.li{display:flex;gap:12px;align-items:flex-start;padding:13px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+.li:last-child{border-bottom:0}.li:hover{background:#faf6ef}
+.li .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--paper);border:1px solid var(--line)}
+.li .ic.r{background:var(--red-soft);border-color:var(--red-line);color:var(--red)}
+.li .t{font-weight:500;line-height:1.35}
+.li .s{color:var(--muted);font-size:12.5px;margin-top:2px}
 
-/* overlays */
-.scrim{position:fixed;inset:0;background:rgba(21,20,19,.35);z-index:40;display:none}
-.scrim.on{display:block}
-.modal-x{position:fixed;z-index:50;left:50%;top:12vh;transform:translateX(-50%);width:min(640px,92vw);background:var(--card);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:none}
-.modal-x.on{display:block}
-.modal-x textarea{width:100%;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:14px;font-size:15px;resize:vertical;outline:none}
-.modal-x textarea:focus{border-color:var(--ink)}
-.chip{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;font-size:12.5px;margin:0 6px 6px 0;cursor:pointer;background:transparent}
-.chip:hover{border-color:var(--ink)}
-.drawer{position:fixed;z-index:50;top:0;right:0;bottom:0;width:440px;max-width:96vw;background:var(--paper);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column;padding:22px}
-.drawer.on{transform:none}
+/* job */
+.job{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100vh}
+.thread-wrap{display:flex;flex-direction:column;min-width:0;height:100vh}
+.jh{padding:16px 28px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:rgba(245,241,233,.95)}
+.jh .t{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread{flex:1;overflow-y:auto;padding:28px 28px 20px}
+.tin{max-width:760px;margin:0 auto}
+.msg{display:flex;gap:12px;margin-bottom:22px}
+.av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700}
+.av.p{background:var(--ink);color:var(--paper);font-family:var(--serif);font-size:17px;font-weight:400}
+.av.u{background:var(--line2);color:var(--ink)}
+.mb{min-width:0;flex:1}
+.who{font-size:12.5px;font-weight:600;margin-bottom:4px}.who span{color:var(--muted);font-weight:400;margin-left:6px}
+.bubble-u{background:var(--ink);color:var(--paper);display:inline-block;padding:10px 14px;border-radius:14px 14px 14px 4px;font-size:14.5px;max-width:100%}
+.txt{font-size:14.5px;color:var(--ink2)}
+.txt b{color:var(--ink)}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}
+.mcard .hd{padding:11px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+.mcard .bd{padding:12px 16px}
+.mcard .ft{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;background:#faf6ef}
+.mcard.red{border-color:var(--red-line)}.mcard.red .hd{background:var(--red-soft);color:var(--red);border-color:var(--red-line)}
+.mcard.ink{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mcard.ink .hd{border-color:#2f2c29;color:#c8bfb0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kv div .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kv div .v{font-weight:500}
+.plan-l{list-style:none;counter-reset:s}
+.plan-l li{counter-increment:s;display:flex;gap:10px;padding:5px 0;font-size:13.5px}
+.plan-l li::before{content:counter(s);width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none;margin-top:1px}
+.plan-l .g{color:var(--muted)}
+.step-line{display:flex;align-items:center;gap:8px;font-size:14px}
+.step-line .ok{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:11px;flex:none}
+.step-line .ok.w{background:transparent;border:1.5px solid var(--red);color:var(--red)}
+.step-line .ok.b{background:var(--red)}
+.fd{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.fd:first-child{border-top:0}
+.fd .m{width:16px;text-align:center;font-weight:700;flex:none}
+.fd.contradicted .m,.fd.missing .m{color:var(--red)}
+.fd .ev{margin-top:4px;font-size:12px;color:var(--muted)}
+.q{font-family:var(--mono);font-size:11.5px;color:var(--ink2);background:var(--paper);border:1px solid var(--line);padding:1px 6px;border-radius:5px;margin-right:6px}
+.src{font-size:12px;color:var(--ink2);border-bottom:1px dotted var(--muted);margin-right:8px;white-space:nowrap}
+.src:hover{color:var(--red);border-color:var(--red)}
+.more{background:none;border:0;color:var(--ink);font-weight:600;font-size:12.5px;border-bottom:1px solid var(--ink);padding:0;margin-top:6px}
+.hidden{display:none!important}
+.note{display:flex;align-items:center;gap:10px;margin:4px 0 22px 42px;font-size:12.5px;color:var(--muted)}
+.note i{font-size:14px}
+.note.r{color:var(--red)}
+.dayrule{display:flex;align-items:center;gap:12px;margin:26px 0 22px;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.dayrule::before,.dayrule::after{content:"";flex:1;height:1px;background:var(--line2)}
+.outcome{font-family:var(--serif);font-size:24px;line-height:1.25}
+.outcome em{color:#f0b9ad}
+.mail{white-space:pre-line;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ink2);margin-top:8px}
+.resolved{font-size:12.5px;font-weight:600}
+.dock{padding:12px 28px 20px;border-top:1px solid var(--line)}
+.dock .composer{max-width:760px;margin:0 auto;padding:10px 12px 8px}
+.dock textarea{min-height:24px}
+.rp{border-left:1px solid var(--line);background:var(--card);overflow-y:auto;height:100vh;padding:20px}
+.rp h4{font-family:var(--serif);font-weight:400;font-size:20px;margin:22px 0 10px}
+.rp h4:first-child{margin-top:0}
+.chk{list-style:none}
+.chk li{display:flex;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.chk li:last-child{border-bottom:0}
+.chk .c{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:10px;flex:none;margin-top:1px}
+.chk .c.done{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chk .c.waiting{border-color:var(--red);color:var(--red)}
+.chk .c.blocked,.chk .c.failed{background:var(--red);border-color:var(--red);color:#fff}
+.doc-l a{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:13px;margin:0 -10px}
+.doc-l a:hover{background:var(--paper)}
+.doc-l i{color:var(--red);font-size:16px;margin-top:1px}
+.doc-l .pg{color:var(--muted);font-size:12px}
+.facts div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.facts div span{color:var(--muted)}
 
-/* phone */
-.phone{flex:1;border-radius:40px;background:#111;padding:11px;box-shadow:0 20px 50px rgba(0,0,0,.18);display:flex;min-height:0}
-.screen{flex:1;border-radius:30px;overflow:hidden;background:#efeae2;display:flex;flex-direction:column;min-height:0}
-.wa-h{background:#1f2c33;color:#fff;padding:26px 14px 12px;display:flex;align-items:center;gap:10px}
-.wa-av{width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-family:var(--serif);font-size:20px}
-.wa-body{flex:1;overflow-y:auto;padding:14px 12px;background:#efeae2}
-.bub{max-width:88%;background:#fff;border-radius:10px 10px 10px 2px;padding:8px 10px 6px;margin:6px 0;box-shadow:0 1px .5px rgba(0,0,0,.13);font-size:13px;line-height:1.45;color:#111b21}
-.bub.me{background:#d9fdd3;margin-left:auto;border-radius:10px 10px 2px 10px}
-.bub .meta{font-size:10.5px;color:#667781;text-align:right;margin-top:2px}
-.bub .mail{background:#f5f5f5;border-radius:8px;padding:8px;margin:6px 0;font-size:12px;color:#3b4a54;white-space:pre-line;max-height:140px;overflow:auto}
-.qr{display:flex;margin:6px -10px -6px;border-top:1px solid #e9edef}
-.qr button{flex:1;border:0;background:#fff;color:#027eb5;font-weight:600;padding:9px;font-size:13px}
-.qr button+button{border-left:1px solid #e9edef;color:#ea0038}
-
-/* report + ledger */
-.rep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:16px}
-@media(max-width:900px){.rep{grid-template-columns:1fr 1fr}}
-.rep ul{list-style:none;padding:0;margin:8px 0 0}
-.rep li{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--ink2)}
+/* decision timeline + what-if */
+.tl{list-style:none;position:relative;margin-left:6px}
+.tl li{position:relative;padding:0 0 14px 18px;border-left:1.5px solid var(--line2);font-size:13px}
+.tl li:last-child{border-left-color:transparent;padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink2)}
+.tl li.cur::before{background:var(--red);border-color:var(--red)}
+.tl .v{font-weight:600}.tl .c{color:var(--muted);font-size:12px}
+.wi label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:10px 0 4px}
+.wi input[type=date],.wi input[type=number]{width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;background:var(--paper);font:inherit;font-size:13px}
+.wi .vs{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.wres{margin-top:12px;border:1px solid var(--line2);border-radius:10px;padding:12px;background:var(--paper);font-size:13px}
+.wres .big{font-family:var(--serif);font-size:18px;line-height:1.25;margin-bottom:8px}
+.wres .row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line);font-size:12px}
+.wres .row .chg{color:var(--red);font-weight:600}
+.work{list-style:none;counter-reset:w;margin-top:4px}
+.work li{counter-increment:w;display:flex;gap:10px;padding:5px 0;font-size:13.5px}
+.work li::before{content:counter(w);width:20px;height:20px;border-radius:6px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.dec{border-left:3px solid var(--red)}
+/* skills, docs, report */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.skill{padding:18px}
+.skill h3{font-family:var(--serif);font-weight:400;font-size:22px;margin:8px 0 6px}
+.skill p{color:var(--ink2);font-size:13.5px}
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2)}
+.tag.r{border-color:var(--red-line);color:var(--red);background:var(--red-soft)}
+.rep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding:6px 18px 18px}
+.rep ul{list-style:none;margin-top:6px}
+.rep li{padding:7px 0;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
 .rep .blk li{color:var(--red)}
-.led td{font-size:12.5px;vertical-align:top}
-.toast-x{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:999px;font-weight:500;z-index:99;display:none;font-size:13.5px}
-.fadein{animation:fd .3s ease}@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.phone{width:300px;border-radius:38px;background:#111;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.18);flex:none}
+.screen{border-radius:30px;overflow:hidden;background:#efeae2;height:560px;display:flex;flex-direction:column}
+.wa{background:#1f2c33;color:#fff;padding:24px 12px 10px;display:flex;gap:8px;align-items:center;font-size:13px}
+.wa .a{width:30px;height:30px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-family:var(--serif);font-size:18px}
+.chat{flex:1;overflow-y:auto;padding:10px;font-size:12.5px}
+.b{background:#fff;border-radius:9px 9px 9px 2px;padding:7px 9px;margin:6px 0;max-width:90%;box-shadow:0 1px .5px rgba(0,0,0,.13);color:#111b21}
+.b.me{background:#d9fdd3;margin-left:auto;border-radius:9px 9px 2px 9px}
+.b .qr{display:flex;margin:6px -9px -7px;border-top:1px solid #e9edef}
+.b .qr span{flex:1;text-align:center;padding:7px;color:#027eb5;font-weight:600}
+.b .qr span+span{color:#ea0038;border-left:1px solid #e9edef}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:500;z-index:99;display:none;font-size:13px}
+.fadein{animation:fi .25s ease}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:1180px){.job{grid-template-columns:1fr}.rp{display:none}}
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in">
-  <a class="logo" href="/">Procura<b>.</b></a>
-  <nav class="nav d-none d-md-block">
-    <a href="#" data-p="jobs" onclick="go('jobs');return false">Jobs</a>
-    <a href="#" data-p="report" onclick="go('report');return false">Morning report</a>
-    <a href="#" data-p="ledger" onclick="go('ledger');return false">Ledger</a>
-  </nav>
-  <div class="ms-auto d-flex align-items-center gap-2">
-    <div class="day me-2"><b id="dayN">Day 0</b><br><span id="dayDate"></span></div>
-    <button class="b" onclick="act('day')" title="Simulate a day passing: replies arrive, dates slip, tools fail">Next day <i class="bi bi-arrow-right"></i></button>
-    <button class="b icon" onclick="act('restart')" title="Restart the agent from its saved state"><i class="bi bi-arrow-clockwise"></i></button>
-    <button class="b icon" onclick="drawer(true)" title="Approvals on your phone"><i class="bi bi-phone"></i><span class="count" id="cnt" style="display:none"></span></button>
-    <button class="b ink" onclick="modal(true)"><i class="bi bi-plus-lg"></i> New job</button>
-  </div>
-</div></header>
-
-<div class="wrap">
-  <aside>
-    <div class="caps mb-3">Jobs</div>
-    <div id="jobList" class="jl"></div>
-    <button class="more mt-4 muted" style="border-color:var(--muted)" onclick="act('reset')">Reset demo</button>
+<div class="shell">
+  <aside class="side">
+    <div class="side-top">
+      <a class="logo" href="/">Procura<b>.</b></a>
+      <button class="newjob" onclick="nav('#/home');setTimeout(()=>document.querySelector('#homeText')?.focus(),50)"><i class="bi bi-plus-lg"></i>New job</button>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#/home" data-r="home"><i class="bi bi-house"></i>Home</a>
+      <a href="#/jobs" data-r="jobs"><i class="bi bi-list-check"></i>Jobs</a>
+      <a href="#/approvals" data-r="approvals"><i class="bi bi-hand-thumbs-up"></i>Approvals<span class="n" id="nApp" style="display:none"></span></a>
+      <a href="#/report" data-r="report"><i class="bi bi-sunrise"></i>Morning report</a>
+      <a href="#/ledger" data-r="ledger"><i class="bi bi-journal-text"></i>Ledger</a>
+      <a href="#/skills" data-r="skills"><i class="bi bi-puzzle"></i>Skills</a>
+      <a href="#/docs" data-r="docs"><i class="bi bi-folder2-open"></i>Documents</a>
+    </nav>
+    <div class="recent"><div class="caps">Recent jobs</div><div id="recent"></div></div>
+    <div class="sim">
+      <div class="caps" style="margin-bottom:6px">Simulation · Project Alpha</div>
+      <div class="day" id="day">Day 0</div><div class="muted" style="font-size:12px" id="date"></div>
+      <div class="row"><button class="sb" onclick="act('day')" title="Replies arrive, dates slip, tools fail"><i class="bi bi-skip-forward"></i>Next day</button>
+        <button class="sb" onclick="act('restart')" title="Kill the agent; resume from saved state"><i class="bi bi-arrow-clockwise"></i>Restart</button>
+        <button class="sb" style="flex:0 0 34px" onclick="act('reset')" title="Reset demo"><i class="bi bi-trash3"></i></button></div>
+    </div>
   </aside>
-  <main id="view"></main>
+  <main class="main" id="main"></main>
 </div>
-
-<div class="scrim" id="scrim" onclick="modal(false);drawer(false)"></div>
-<div class="modal-x" id="modal">
-  <div class="d-flex align-items-start"><div><div class="caps">New job</div><div class="serif" style="font-size:32px;line-height:1.1;margin:4px 0 16px">What should Procura do?</div></div>
-  <button class="b icon ms-auto" onclick="modal(false)"><i class="bi bi-x-lg"></i></button></div>
-  <textarea id="jobText" rows="4" placeholder="Describe the job the way you'd hand it to a colleague…"></textarea>
-  <div class="caps mt-3 mb-2">Or try one</div><div id="chips"></div>
-  <div class="d-flex justify-content-end mt-3"><button class="b ink" onclick="startJob()">Plan this job <i class="bi bi-arrow-right"></i></button></div>
-</div>
-<div class="drawer" id="drawer">
-  <div class="d-flex align-items-center mb-3"><div><div class="caps">Approvals</div><div class="serif" style="font-size:26px;line-height:1.1">On your phone</div></div>
-  <button class="b icon ms-auto" onclick="drawer(false)"><i class="bi bi-x-lg"></i></button></div>
-  <div class="phone"><div class="screen">
-    <div class="wa-h"><div class="wa-av">P</div><div><div class="fw-semibold">Procura</div><div style="font-size:11.5px;opacity:.7">Project Alpha · mock WhatsApp</div></div></div>
-    <div class="wa-body" id="chat"></div>
-  </div></div>
-</div>
-<div class="toast-x" id="toast"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = n => "$" + Number(n).toLocaleString("en-US");
-const STATUS = {awaiting_brief_confirmation:"Confirm brief", running:"Working", waiting_on_human:"Needs you",
-  waiting_on_replies:"Waiting on vendors", blocked:"Blocked", failed:"Failed", done:"Done"};
-const NEED = new Set(["waiting_on_human","blocked","failed","awaiting_brief_confirmation"]);
-const SKILL = {bid_compare:"Compare the bids", spec_compliance:"Check the spec", schedule_check:"Check the schedule",
-  followup_writer:"Draft the chase emails", vendor_discovery:"Find vendors (mock)", lead_time:"Estimate lead time (mock)",
-  _verify_award:"Cross-check and decide", _propose_award:"Prepare the order", _track_replies:"Track vendor replies",
-  _missing_skill:"Find a skill for this"};
-const MARK = {verified:"✓", contradicted:"✕", missing:"?", partially_verified:"–", stale:"…", not_applicable:"·"};
-let S=null, cur=null, page="jobs";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Number(n).toLocaleString("en-US");
+const STATUS={awaiting_brief_confirmation:"Confirm brief",running:"Working",waiting_on_human:"Needs you",waiting_on_replies:"Waiting on vendors",blocked:"Blocked",failed:"Failed",done:"Done"};
+const NEED=new Set(["waiting_on_human","blocked","failed","awaiting_brief_confirmation"]);
+const cls=s=>s==="done"?"done":NEED.has(s)?"need":"wait";
+const badge=s=>`<span class="status ${cls(s)}">${STATUS[s]||s}</span>`;
+const SK={bid_compare:["Compared the bids","Compare the bids"],spec_compliance:["Checked the spec","Check the spec"],schedule_check:["Checked the schedule","Check the schedule"],
+  followup_writer:["Drafted the chase emails","Draft the chase emails"],vendor_discovery:["Searched for vendors (mock)","Find vendors"],lead_time:["Estimated lead times (mock)","Estimate lead time"],
+  _verify_award:["Cross-checked the specialists","Cross-check and decide"],_propose_award:["Prepared the purchase order","Prepare the order"],
+  _track_replies:["Checked vendor replies","Track vendor replies"],_missing_skill:["Looked for a matching skill","Find a skill"],
+  _clarify:["Checked who to ask before ordering","Ask before ordering"],_compose:["Worked it out from the project tables","Combine building blocks"],
+  _offer_skill:["Offered to save this as a skill","Save as a skill"]};
+const past=k=>(SK[k]||[k])[0], verb=k=>(SK[k]||[,k.replace(/^_/,"").replace(/_/g," ")])[1];
+const MARK={verified:"✓",contradicted:"✕",missing:"?",partially_verified:"–"};
+let S=null, route="home", arg=null;
 
-const toast = t => { const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",2600); };
-const api = async (p,o={}) => { const r=await fetch(p,{headers:{"Content-Type":"application/json"},...o}); if(!r.ok) throw new Error(await r.text()); return r.json(); };
-const post = (p,b={}) => api(p,{method:"POST",body:JSON.stringify(b)});
-const name = k => SKILL[k] || k.replace(/^_/,"").replace(/_/g," ");
-const statusCls = s => s==="done"?"done":NEED.has(s)?"need":"";
-function modal(on){ $("#modal").classList.toggle("on",on); $("#scrim").classList.toggle("on",on); if(on) setTimeout(()=>$("#jobText").focus(),50); }
-function drawer(on){ $("#drawer").classList.toggle("on",on); $("#scrim").classList.toggle("on",on); }
-function go(p){ if(!S) return; page=p; document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.p===p)); render(); }
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2600)};
+const api=async(p,o={})=>{const r=await fetch(p,{headers:{"Content-Type":"application/json"},...o});if(!r.ok)throw new Error(await r.text());return r.json()};
+const post=(p,b={})=>api(p,{method:"POST",body:JSON.stringify(b)});
+function nav(h){ if(location.hash===h) render(); else location.hash=h; }
+window.addEventListener("hashchange",render);
 
-async function load(){
-  S = await api("/api/state");
-  $("#dayN").textContent = "Day " + S.day;
-  $("#dayDate").textContent = new Date(S.date+"T00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
-  $("#cnt").style.display = S.pending.length ? "grid" : "none"; $("#cnt").textContent = S.pending.length;
-  if (cur && !S.jobs.find(j=>j.id===cur)) cur=null;
-  if (!cur && S.jobs.length) cur = S.jobs[S.jobs.length-1].id;
-  $("#chips").innerHTML = S.demo_jobs.map((d,i)=>`<span class="chip" onclick="$('#jobText').value=S.demo_jobs[${i}].text">${esc(d.title)}</span>`).join("");
-  renderList(); renderChat(); await render();
+async function refresh(){
+  S=await api("/api/state");
+  $("#day").textContent="Day "+S.day;
+  $("#date").textContent=new Date(S.date+"T00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  $("#nApp").style.display=S.pending.length?"":"none"; $("#nApp").textContent=S.pending.length;
+  $("#recent").innerHTML=[...S.jobs].reverse().map(j=>`<a href="#/job/${j.id}" class="${route==="job"&&arg===j.id?"on":""}" title="${esc(j.text)}"><span class="d ${cls(j.status)}"></span>${esc(j.text)}</a>`).join("")||`<div class="muted" style="padding:6px 10px;font-size:12.5px">No jobs yet</div>`;
 }
-
-function renderList(){
-  if (!S.jobs.length){ $("#jobList").innerHTML = `<div class="muted" style="font-size:13.5px;border-top:1px solid var(--line);padding-top:14px">No jobs yet.</div>`; return; }
-  $("#jobList").innerHTML = [...S.jobs].reverse().map(j=>{
-    const bars = Array.from({length:j.steps},(_,i)=>`<i class="${i<j.steps_done?"d":(i===j.steps_done&&NEED.has(j.status))?"w":""}"></i>`).join("");
-    return `<a class="jl-item ${j.id===cur&&page==="jobs"?"on":""}" onclick="pick('${j.id}')">
-      <span class="st ${statusCls(j.status)}">${STATUS[j.status]||j.status}${j.approvals?` · ${j.approvals} to approve`:""}</span>
-      <div class="t">${esc(j.text)}</div><div class="prog">${bars}</div></a>`; }).join("");
-}
-
 async function render(){
-  document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.p===page));
-  if (page==="report") return renderReport();
-  if (page==="ledger") return renderLedger();
-  if (!cur) return renderEmpty();
-  return renderJob(await api("/api/jobs/"+cur));
+  const h=location.hash.replace(/^#\//,"").split("/"); route=h[0]||"home"; arg=h[1]||null;
+  await refresh();
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.r===route));
+  const fn={home,jobs,job,approvals,report,ledger,skills,docs}[route]||home;
+  await fn(); $("#main").scrollTop=0;
 }
 
-function renderEmpty(){
-  $("#view").innerHTML = `<div class="hero fadein"><div class="caps mb-3">Project Alpha · sample data center</div>
-    <h1>Hand Procura a job.</h1><p class="muted mt-3 mb-4" style="font-size:16px;max-width:560px">Describe it in plain English. Procura plans the steps, gathers the evidence, and asks you before doing anything that can't be undone.</p>
-    ${S.demo_jobs.map((d,i)=>`<button class="ex" onclick="startJob(S.demo_jobs[${i}].text)"><span class="tg">${esc(d.tag)}</span>${esc(d.text)} <i class="bi bi-arrow-right float-end"></i></button>`).join("")}</div>`;
+function composer(id,placeholder,big=true){
+  return `<div class="composer"><textarea id="${id}" rows="${big?2:1}" placeholder="${placeholder}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submit('${id}')}"></textarea>
+    <div class="bar"><span class="muted" style="font-size:12px"><i class="bi bi-shield-check"></i> Procura asks before anything irreversible</span><button class="send" onclick="submit('${id}')"><i class="bi bi-arrow-up"></i></button></div></div>`;
+}
+async function submit(id){ const el=$("#"+id); const t=el.value.trim(); if(!t) return;
+  if(route==="job" && /^(yes|approve|go ahead|ok)\b/i.test(t)){ const p=S.pending.filter(a=>a.job_id===arg); if(p.length){ for(const a of p) await post(`/api/actions/${a.id}`,{approve:true}); toast(`Approved ${p.length}. Done exactly once.`); return render(); } }
+  const j=await post("/api/jobs",{text:t}); toast("Planned. Check the brief, then start."); nav("#/job/"+j.job_id); }
+
+/* HOME */
+async function home(){
+  const need=S.pending, active=[...S.jobs].reverse();
+  const hr=new Date().getHours(); const greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
+  $("#main").innerHTML=`<div class="page fadein"><div class="hero"><div class="caps">Project Alpha · sample data center</div><h1 style="margin-top:12px">${greet}. What should<br>Procura do?</h1>
+    <p>Describe a job the way you'd hand it to a colleague. Procura plans it, gathers evidence, and asks you before acting.</p></div>
+    <div style="max-width:760px;margin:0 auto">${composer("homeText","e.g. Chase every submittal more than a week late…")}
+    <div class="chips">${S.demo_jobs.map((d,i)=>`<button class="chip" onclick="$('#homeText').value=S.demo_jobs[${i}].text;$('#homeText').focus()"><b>${esc(d.title)}</b> · ${esc(d.tag)}</button>`).join("")}</div></div>
+    <div class="home-grid">
+      <div class="card"><div class="list-h"><h3>Needs you</h3><span class="status need" style="margin-left:auto">${need.length}</span></div>
+        ${need.map(a=>approvalLi(a)).join("")||`<div class="empty">Nothing waiting on you.</div>`}</div>
+      <div class="card"><div class="list-h"><h3>Recent jobs</h3><a class="muted" style="margin-left:auto;font-size:12.5px" href="#/jobs">All jobs →</a></div>
+        ${active.slice(0,5).map(j=>`<div class="li" onclick="nav('#/job/${j.id}')"><div class="ic"><i class="bi bi-chat-square-text"></i></div><div style="min-width:0;flex:1"><div class="t">${esc(j.text)}</div><div class="s">${j.steps_done}/${j.steps} steps · day ${j.sim_day}</div></div>${badge(j.status)}</div>`).join("")||`<div class="empty">No jobs yet. Try one of the suggestions above.</div>`}</div>
+    </div></div>`;
+}
+const AK={send_email:["bi-envelope","Email"],send_rfi:["bi-question-circle","Question to vendor"],issue_purchase_order:["bi-receipt","Purchase order"],save_skill:["bi-stars","New skill"]};
+const alabel=a=>{const p=a.payload;return a.kind==="issue_purchase_order"?`Issue PO to ${esc(p.vendor)} · ${money(p.amount_usd)}`:esc(p.subject||p.title||a.kind)};
+const asub=a=>{const p=a.payload;return (AK[a.kind]||["",a.kind])[1]+(p.to?" to "+esc(p.to):"")};
+const approvalLi=a=>`<div class="li" onclick="nav('#/job/${a.job_id}')"><div class="ic r"><i class="bi ${(AK[a.kind]||["bi-hand-index"])[0]}"></i></div>
+  <div style="flex:1;min-width:0"><div class="t">${alabel(a)}</div><div class="s">${asub(a)} · ${a.job_id}</div></div><i class="bi bi-chevron-right muted"></i></div>`;
+
+/* JOBS */
+async function jobs(){
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Jobs</h1><p>Every job Procura is running, and where it stands.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/home')"><i class="bi bi-plus-lg"></i>New job</button></div>
+  <div class="card">${S.jobs.length?`<table class="tbl"><tr><th>Job</th><th>Status</th><th class="n">Progress</th><th class="n">Needs you</th><th class="n">Day</th></tr>
+  ${[...S.jobs].reverse().map(j=>`<tr class="click" onclick="nav('#/job/${j.id}')"><td><div style="font-weight:500">${esc(j.text)}</div><div class="muted mono" style="font-size:11.5px">${j.id}</div></td><td>${badge(j.status)}</td><td class="n">${j.steps_done}/${j.steps}</td><td class="n ${j.approvals||j.conflicts?"x":""}">${j.approvals+j.conflicts||"—"}</td><td class="n">${j.sim_day}</td></tr>`).join("")}</table>`:`<div class="empty">No jobs yet.</div>`}</div></div>`;
 }
 
-function src(list){ return (list||[]).map(s=>{ const b=[s.ref]; if(s.page) b.push("p."+s.page); if(s.clause) b.push("§"+s.clause); if(s.row) b.push(s.row);
-  return `<span class="src" title="${esc(s.quote||"")}">${esc(b.join(", "))}</span>`; }).join(""); }
-function fd(f){ const q=(f.sources||[]).map(s=>s.quote).filter(Boolean)[0];
-  return `<div class="fd ${f.state}"><div class="m">${MARK[f.state]||"·"}</div><div><div class="tx">${esc(f.text)}</div>
-    <div class="ev">${q?`<span class="q">${esc(q)}</span> `:""}${src(f.sources)}</div></div></div>`; }
+/* JOB (conversation) */
+function srcs(list){return (list||[]).map(s=>{const b=[s.ref];if(s.page)b.push("p."+s.page);if(s.clause)b.push("§"+s.clause);if(s.row)b.push(s.row);
+  const href=docHref(s); return href?`<a class="src" href="${href}" target="_blank" title="${esc(s.quote||"")}">${esc(b.join(", "))}</a>`:`<span class="src" title="${esc(s.quote||"")}">${esc(b.join(", "))}</span>`}).join("")}
+let DOCS=[];
+function docHref(s){ const d=DOCS.find(x=>x.name===s.ref); return d?`/docs/${d.path}${s.page?"#page="+s.page:""}`:null; }
+const fd=f=>{const q=(f.sources||[]).map(s=>s.quote).filter(Boolean)[0];return `<div class="fd ${f.state}"><div class="m">${MARK[f.state]||"·"}</div><div style="min-width:0"><div>${esc(f.text)}</div><div class="ev">${q?`<span class="q">${esc(q)}</span>`:""}${srcs(f.sources)}</div></div></div>`};
+function tableFor(s){const d=(s.result||{}).data||{};
+  if(s.skill==="bid_compare"&&d.ranking)return `<table class="tbl" style="margin-top:8px;background:var(--paper);border-radius:10px"><tr><th>Vendor</th><th class="n">Quoted</th><th class="n">+ Excluded</th><th class="n">True cost</th><th class="n">Weeks</th></tr>${d.ranking.map(x=>`<tr><td>${esc(x.vendor)}</td><td class="n">${money(x.quoted_total_usd)}</td><td class="n">${x.adders.length?money(x.adders.reduce((a,b)=>a+b[1],0)):"—"}</td><td class="n"><b>${money(x.true_total_usd)}</b></td><td class="n">${x.delivery_weeks??"—"}</td></tr>`).join("")}</table>`;
+  if(s.skill==="spec_compliance"&&d.matrix){const vs=Object.keys(d.matrix),rq=d.matrix[vs[0]].rows;return `<table class="tbl" style="margin-top:8px;background:var(--paper)"><tr><th>Clause</th><th>Requirement</th>${vs.map(v=>`<th>${esc(v.replace(" (sample)",""))}</th>`).join("")}</tr>${rq.map((q,i)=>`<tr><td class="mono">${q.clause}</td><td>${esc(q.text)}</td>${vs.map(v=>{const c=d.matrix[v].rows[i];return `<td class="${c.state==="verified"?"":"x"}">${c.state==="verified"?"✓":c.state==="missing"?"?":"✕"} ${esc(c.offered??"")}</td>`}).join("")}</tr>`).join("")}</table>`;}
+  if(s.skill==="schedule_check"&&d.late_submittals)return `<table class="tbl" style="margin-top:8px;background:var(--paper)"><tr><th>Submittal</th><th class="n">Days late</th><th>Activity</th><th>Risk</th></tr>${d.late_submittals.map(x=>`<tr><td class="mono">${x.submittal}</td><td class="n">${x.days_late}</td><td class="mono">${x.activity}</td><td class="${x.schedule_risk?"x":""}">${x.schedule_risk?"At risk":"OK"}</td></tr>`).join("")}</table>`;
+  return "";}
+function outcomeText(j){const by=k=>j.steps.find(s=>s.skill===k);const v=by("_verify_award"),t=by("_track_replies"),m=by("_missing_skill");
+  const c=by("_compose"); if(c?.result){const n=c.result.data.count;return n?`Found <em>${n} clash${n>1?"es":""}</em>, each traced to the exact rows in the project tables.${c.result.data.skill?"":" Save it as a skill and I'll answer this directly next time."}`:"Nothing found. The project tables show no matches for this question."}
+  const pa=by("_propose_award"); if(pa?.status==="waiting"&&pa.result) return esc(pa.result.findings?.[0]?.text||"Holding the order while I wait for an answer.").replace(/until (.*?) answer/,"until <em>$1</em> answer");
+  if(m)return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. Add one under Skills, or tell me how to break the job down.`;
+  if(v?.result?.data?.recommended){const r=v.result.data.recommended;return `Award to ${esc(r.vendor)} at ${money(r.true_total_usd)}.${j.open_conflicts.length?" The cheapest bid was <em>rejected</em> after a conflict check.":""}`}
+  if(v?.status==="blocked")return `No vendor passes spec, schedule and budget. <em>Re-bid or relax a constraint.</em>`;
+  if(t?.result){const o=t.result.data.still_open||[];return o.length?`Waiting on <em>${o.join(", ")}</em>. I'll update the log as replies arrive and chase again if a vendor stays silent.`:"Every chased submittal has arrived. The log is up to date."}
+  return null;}
 
-function tables(s){ const r=s.result||{}, d=r.data||{};
-  if (s.skill==="bid_compare" && d.ranking) return `<table class="tbl"><tr><th>Vendor</th><th class="n">Quoted</th><th class="n">+ Exclusions</th><th class="n">True cost</th><th class="n">Weeks</th></tr>
-    ${d.ranking.map(x=>`<tr><td>${esc(x.vendor)}</td><td class="n">${money(x.quoted_total_usd)}</td><td class="n">${x.adders.length?money(x.adders.reduce((a,b)=>a+b[1],0)):"—"}</td><td class="n"><b>${money(x.true_total_usd)}</b></td><td class="n">${x.delivery_weeks??"—"}</td></tr>`).join("")}</table>`;
-  if (s.skill==="spec_compliance" && d.matrix){ const vs=Object.keys(d.matrix); const rq=d.matrix[vs[0]].rows;
-    return `<table class="tbl"><tr><th>Clause</th><th>Requirement</th>${vs.map(v=>`<th>${esc(v.replace(" (sample)",""))}</th>`).join("")}</tr>
-    ${rq.map((q,i)=>`<tr><td class="mono">${q.clause}</td><td>${esc(q.text)}</td>${vs.map(v=>{const c=d.matrix[v].rows[i];return `<td class="${c.state==="verified"?"":"x"}">${c.state==="verified"?"✓ ":c.state==="missing"?"? ":"✕ "}${esc(c.offered??"missing")}</td>`}).join("")}</tr>`).join("")}</table>`; }
-  if (s.skill==="schedule_check" && d.late_submittals) return `<table class="tbl"><tr><th>Submittal</th><th class="n">Days late</th><th>Activity</th><th class="n">Starts in</th><th>Risk</th></tr>
-    ${d.late_submittals.map(x=>`<tr><td class="mono">${x.submittal}</td><td class="n">${x.days_late}</td><td class="mono">${x.activity}</td><td class="n">${x.activity_starts_in_days} d</td><td class="${x.schedule_risk?"x":""}">${x.schedule_risk?"At risk":"OK"}</td></tr>`).join("")}</table>`;
-  if (s.skill==="schedule_check") { const vs=Object.entries(d); if(!vs.length) return "";
-    return `<table class="tbl"><tr><th>Vendor</th><th>Arrives</th><th class="n">Slack</th></tr>${vs.map(([v,x])=>`<tr><td>${esc(v)}</td><td>${x.arrives??"—"}</td><td class="n ${x.on_time?"":"x"}">${x.slack_days??"—"} days</td></tr>`).join("")}</table>`; }
-  return "";
-}
+async function job(){
+  if(!arg) return home();
+  const [j,L]=await Promise.all([api("/api/jobs/"+arg),api(`/api/jobs/${arg}/ledger`)]); DOCS=await api("/api/documents");
+  const awaiting=j.status==="awaiting_brief_confirmation"; const stepBy=Object.fromEntries(j.steps.map(s=>[s.id,s]));
+  const brief=Object.entries(j.brief).filter(([k])=>!["job","planner","planner_note"].includes(k));
+  const acts=Object.fromEntries(j.actions.map(a=>[a.id,a]));
+  const P=(body,meta="")=>`<div class="msg fadein"><div class="av p">P</div><div class="mb"><div class="who">Procura<span>${meta}</span></div>${body}</div></div>`;
+  const U=(t,meta="")=>`<div class="msg fadein"><div class="av u">You</div><div class="mb"><div class="who">You<span>${meta}</span></div><div class="bubble-u">${esc(t)}</div></div></div>`;
+  let t="", lastDay=0; const seenSeq=new Set(); const pendingCards=[]; let buf=[];
+  const flush=()=>{ if(buf.length){ t+=`<div class="note"><i class="bi bi-arrow-repeat"></i><span>New information, so I re-ran: ${buf.join(" · ")}.</span></div>`; buf=[]; } };
+  const dayMark=d=>{ if(d!=null && d>lastDay){ lastDay=d; t+=`<div class="dayrule">Day ${d}</div>`; } };
+  t+=U(j.text,"day 0");
+  t+=P(`<div class="txt">Here's how I understood the job, and my plan.</div>
+    <div class="mcard"><div class="hd"><i class="bi bi-clipboard"></i>Brief</div><div class="bd"><div class="kv">${brief.map(([k,v])=>`<div><div class="k">${esc(k.replace(/_/g," "))}</div><div class="v">${esc(typeof v==="object"?JSON.stringify(v):v)}</div></div>`).join("")}</div></div>
+    <div class="hd" style="border-top:1px solid var(--line)"><i class="bi bi-list-ol"></i>Plan</div><div class="bd"><ol class="plan-l">${j.steps.map(s=>`<li><div><b>${esc(verb(s.skill))}</b> <span class="g">· ${esc(s.goal)}</span></div></li>`).join("")}</ol></div>
+    ${awaiting?`<div class="ft"><span class="muted" style="font-size:12.5px">Nothing runs until you say so.</span><button class="btn ink" style="margin-left:auto" onclick="confirmJob('${j.job_id}')">Looks right, start <i class="bi bi-arrow-right"></i></button></div>`:""}</div>`,"day 0");
+  for(const l of L){ const d=l.detail?JSON.parse(l.detail):{};
+    const SHOWN=["decision_made","decision_changed","rfi_answered","rfi_reply_unsolicited","conflict_resolved","action_superseded","skill_learned","brief_confirmed","step_finished","step_error","conflict_opened","action_proposed","approved","rejected","reply_classified","duplicate_action_skipped","action_executed"];
+    if(!SHOWN.includes(l.kind)) continue;
+    const isRerun=l.kind==="step_finished"&&seenSeq.has(d.step);
+    const silent=l.kind==="step_finished"&&(()=>{const s_=j.steps.find(x=>x.seq===d.step);return s_&&(s_.skill==="_offer_skill"||(s_.skill==="_propose_award"&&d.status==="waiting"));})();
+    if(silent) continue;
+    if(!isRerun) flush();
+    if(!isRerun) dayMark(l.day);
+    if(l.kind==="brief_confirmed") t+=U("Looks right, start.");
+    else if(l.kind==="step_finished"){ const s=j.steps.find(x=>x.seq===d.step); if(!s) continue; const r=s.result||{}; const fs=r.findings||[];
+      if(seenSeq.has(d.step)){ if(s.skill==="_propose_award"&&d.status==="waiting") continue;
+        const iss=fs.filter(f=>["contradicted","missing"].includes(f.state)).length;
+        const nm=verb(s.skill).toLowerCase(); if(!buf.some(x=>x.startsWith(nm))) buf.push(nm+(iss?` <span class="red">(${iss} issue${iss>1?"s":""})</span>`:"")); continue; }
+      seenSeq.add(d.step);
+      const issues=fs.filter(f=>["contradicted","missing"].includes(f.state)), rest=fs.filter(f=>!issues.includes(f)), tb=tableFor(s), id="d"+l.seq;
+      const ic=d.status==="done"?"":d.status==="waiting"?"w":"b";
+      if(s.skill==="_compose"){ const w=r.data||{}; t+=P(`<div class="step-line"><span class="ok">✓</span><b>${esc(past(s.skill))}</b><span class="muted">· ${w.count} result${w.count===1?"":"s"}${w.skill?" · using a learned skill":""}</span></div>
+        <div class="mcard"><div class="hd"><i class="bi bi-diagram-3"></i>How I worked it out</div><div class="bd"><ol class="work">${(w.steps||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+        <div class="muted" style="font-size:12px;margin-top:6px">Only safe building blocks over the project's own tables. No code was generated or run.</div></div>
+        <div class="hd" style="border-top:1px solid var(--line)"><i class="bi bi-exclamation-diamond"></i>What I found</div><div class="bd">${fs.map(fd).join("")}</div></div>`,`confidence ${(d.confidence??1).toFixed(2)}`); continue; }
+      if(s.skill==="_offer_skill"||(s.skill==="_clarify"&&!fs.length)||(s.skill==="_propose_award"&&d.status==="done")) continue;
+      t+=P(`<div class="step-line"><span class="ok ${ic}">${ic===""?"✓":ic==="w"?"‖":"✕"}</span><b>${esc(past(s.skill))}</b><span class="muted">${issues.length?`· <span class="red">${issues.length} issue${issues.length>1?"s":""}</span>`:fs.length?`· ${fs.length} finding${fs.length>1?"s":""}`:""}</span></div>
+        ${issues.length?`<div class="mcard"><div class="bd">${issues.map(fd).join("")}</div></div>`:""}
+        ${rest.length||tb?`<button class="more" onclick="document.getElementById('${id}').classList.toggle('hidden');this.textContent=this.textContent.startsWith('Show')?'Hide details':'Show details'">Show details</button><div id="${id}" class="hidden mcard"><div class="bd">${rest.map(fd).join("")}${tb}</div></div>`:""}`, `confidence ${(d.confidence??1).toFixed(2)}`);
+    }
+    else if(l.kind==="decision_made"||l.kind==="decision_changed"){ const dv=(j.decisions||[]).find(x=>x.version===d.version)||{};
+      t+=P(`<div class="mcard dec"><div class="hd"><i class="bi bi-signpost-split"></i>${l.kind==="decision_made"?"Decision":"Decision changed"} · v${d.version}</div><div class="bd">
+        <div style="font-family:var(--serif);font-size:20px;line-height:1.25">${d.vendor?`${l.kind==="decision_changed"&&d.from?`${esc(d.from)} → `:""}<b>${esc(d.vendor)}</b> at ${money(d.amount_usd)}`:"No vendor qualifies"}</div>
+        <div class="muted" style="font-size:12.5px;margin-top:4px">Because: ${esc(d.cause)}</div></div></div>`); }
+    else if(l.kind==="rfi_answered") t+=`<div class="note ${d.result==="declined"?"":"r"}"><i class="bi bi-reply"></i>${esc(d.vendor)} answered: “${esc(d.quote)}”</div>`;
+    else if(l.kind==="rfi_reply_unsolicited") t+=`<div class="note"><i class="bi bi-shield-exclamation"></i>${esc(d.vendor)} sent an answer to a question I never asked. Held for review, not used.</div>`;
+    else if(l.kind==="conflict_resolved") t+=`<div class="note"><i class="bi bi-check2-circle"></i>Conflict resolved: ${esc(d.summary)}. ${esc(d.note)}.</div>`;
+    else if(l.kind==="action_superseded") t+=`<div class="note"><i class="bi bi-arrow-left-right"></i>Withdrew the pending order to ${esc(d.vendor)}; it's replaced by one to ${esc(d.by)}.</div>`;
+    else if(l.kind==="skill_learned") t+=`<div class="note r"><i class="bi bi-stars"></i>Saved as a new skill: <b style="margin:0 3px;color:var(--ink)">${esc(d.name)}</b>. Next time I'll use it directly.</div>`;
+    else if(l.kind==="step_error") t+=`<div class="note r"><i class="bi bi-exclamation-triangle"></i><span>“${esc(verb(d.skill))}” failed (${esc(d.error)}). ${d.will_retry?"Retrying automatically.":"Giving up for now."}</span></div>`;
 
-function outcome(j){
-  const by = k => j.steps.find(s=>s.skill===k);
-  const v = by("_verify_award"), t = by("_track_replies"), m = by("_missing_skill");
-  if (m) return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. Closest match: ${esc((m.result?.findings?.[0]?.text||"").split("Closest skills: ")[1]||"none")}.`;
-  if (v?.result?.data?.recommended){ const r=v.result.data.recommended;
-    return `Award to <b>${esc(r.vendor)}</b> at ${money(r.true_total_usd)}: the lowest true cost that meets every mandatory spec item and arrives on time.${j.open_conflicts.length?` The cheapest bid was <em>rejected</em> after a conflict check.`:""}`; }
-  if (v?.status==="blocked") return `No vendor passes spec, schedule and budget. <em>Re-bid or relax a constraint.</em>`;
-  if (t?.result){ const open=t.result.data.still_open||[]; return open.length?`Waiting on <em>${open.join(", ")}</em>. I'll update the log as replies arrive and chase again if a vendor stays silent.`:`Every chased submittal has arrived. The log is up to date.`; }
-  if (j.status==="waiting_on_human") return `Waiting for your approval before I continue.`;
-  return `Working on it.`;
-}
-
-function renderJob(j){
-  const awaiting = j.status==="awaiting_brief_confirmation";
-  const mine = S.pending.filter(a=>a.job_id===j.job_id);
-  const brief = Object.entries(j.brief).filter(([k])=>!["job","planner","planner_note"].includes(k));
-  let h = `<div class="fadein"><div class="kicker"><span class="status ${statusCls(j.status)}">${STATUS[j.status]||j.status}</span>
-    <span class="caps mono" style="letter-spacing:.04em;text-transform:none">${j.job_id} · day ${j.sim_day}</span></div>
-    <h1 class="title">${esc(j.text)}</h1>
-    <div class="strip">${["Brief","Plan","What I found","Outcome"].map((t,i)=>{const done = awaiting ? i===0 : (i<3 || j.status==="done"); const now = awaiting ? i===1 : (i===3 && j.status!=="done");
-      return `<span class="${done?"d":""} ${now?"n":""}"><b>0${i+1}</b> ${t}</span>`}).join('<i></i>')}</div>`;
-
-  if (mine.length || j.open_conflicts.length){
-    h += `<div class="attn"><div class="attn-h"><i class="bi bi-hand-index-thumb"></i> Needs you</div>`;
-    for (const c of j.open_conflicts) h += `<div class="attn-row"><div class="ic"><i class="bi bi-exclamation-lg"></i></div><div class="flex-grow-1">
-      <div class="what">Specialists disagreed</div><div class="muted">${esc(c.summary)}. I did not pass the cheapest option through; the outcome below accounts for it.</div></div></div>`;
-    for (const a of mine){ const p=a.payload; const isMail=a.kind==="send_email";
-      h += `<div class="attn-row"><div class="ic"><i class="bi ${isMail?"bi-envelope":"bi-receipt"}"></i></div><div class="flex-grow-1">
-        <div class="what">${isMail?`Send email to ${esc(p.to)}`:`Issue purchase order to ${esc(p.vendor)} for ${money(p.amount_usd)}`}</div>
-        <div class="muted">${esc(isMail?p.subject:"Based on "+p.source)}</div>
-        <button class="more mt-1" onclick="this.nextElementSibling.classList.toggle('hidden')">Read it</button>
-        <div class="msg hidden">${esc(isMail?p.body:`Vendor: ${p.vendor}\nPackage: ${p.package}\nAmount: ${money(p.amount_usd)}\nSource: ${p.source}`)}</div></div>
-        <div class="d-flex gap-2"><button class="b sm" onclick="decide('${a.id}',false)">Decline</button><button class="b sm redb" onclick="decide('${a.id}',true)">Approve</button></div></div>`; }
-    h += `</div>`;
+    else if(l.kind==="reply_classified") t+=`<div class="note"><i class="bi bi-envelope-open"></i>Reply about ${esc(d.submittal)}: marked <b style="color:var(--ink);margin:0 3px">${esc(d.status)}</b> in the submittal log. ${esc(d.note)}.</div>`;
+    else if(l.kind==="duplicate_action_skipped") t+=`<div class="note"><i class="bi bi-shield-check"></i>Already did this before a restart, so I skipped it. Nothing sent twice.</div>`;
+    else if(l.kind==="conflict_opened") t+=P(`<div class="mcard red"><div class="hd"><i class="bi bi-exclamation-octagon"></i>Specialists disagree</div><div class="bd">${esc(d.summary)}. I won't pass this through as a recommendation; I'll pick the best option that passes every check.</div></div>`);
+    else if(l.kind==="action_proposed"){ const a=acts[d.action_id]; const card=P(await actionCard(d.action_id,a));
+      if(a && a.status==="pending_approval") pendingCards.push(card); else t+=card; }
+    else if(l.kind==="approved"||l.kind==="rejected") t+=U(l.kind==="approved"?"Yes, go ahead.":"No.");
+    else if(l.kind==="action_executed") t+=`<div class="note"><i class="bi bi-check2-circle"></i>${{send_email:"Email sent",send_rfi:"Question sent to the vendor",issue_purchase_order:"Purchase order issued",save_skill:"Skill saved"}[d.kind]||"Done"}, exactly once.</div>`;
   }
-
-  h += `<section class="stage"><div class="num">01</div><div><h2>Brief</h2><div class="lede">How I understood the job.</div>
-    <div class="brief">${brief.map(([k,v])=>`<div><div class="k">${esc(k.replace(/_/g," "))}</div><div class="v">${esc(typeof v==="object"?JSON.stringify(v):v)}</div></div>`).join("")}</div></div></section>`;
-
-  h += `<section class="stage"><div class="num">02</div><div><h2>Plan</h2><div class="lede">${awaiting?"What I'll do, in order. Nothing runs until you say so.":"The steps, and where each one stands."}</div>
-    <ol class="plan">${j.steps.map(s=>`<li><span class="chk ${s.status}">${s.status==="done"?"✓":s.status==="blocked"||s.status==="failed"?"✕":s.status==="waiting"?"‖":""}</span>
-      <div><span class="nm">${esc(name(s.skill))}</span>${s.recovered?`<span class="tagline">recovered from ${s.recovered} failure${s.recovered>1?"s":""}</span>`:""}<div class="gl">${esc(s.goal)}</div></div></li>`).join("")}</ol>
-    ${awaiting?`<button class="b ink mt-3" onclick="confirmJob('${j.job_id}')">Looks right, start <i class="bi bi-arrow-right"></i></button>`:""}</div></section>`;
-
-  if (awaiting){
-    h += `<section class="stage dim"><div class="num">03</div><div><h2>What I found</h2><div class="lede">Appears once the job starts.</div></div></section>
-          <section class="stage dim"><div class="num">04</div><div><h2>Outcome</h2></div></section></div>`;
-    $("#view").innerHTML = h; return;
-  }
-
-  h += `<section class="stage"><div class="num">03</div><div><h2>What I found</h2><div class="lede">Problems first. Hover a source to see the exact line it came from.</div>`;
-  for (const s of j.steps){ if(!s.result) continue;
-    const fs = s.result.findings||[]; if(!fs.length && !tables(s)) continue; const issues = fs.filter(f=>["contradicted","missing"].includes(f.state));
-    const rest = fs.filter(f=>!issues.includes(f)); const tb = tables(s); const id = "g"+s.id;
-    h += `<div class="grp"><div class="grp-h"><span class="nm">${esc(name(s.skill))}</span>${issues.length?`<span class="red" style="font-size:12.5px;font-weight:600">${issues.length} issue${issues.length>1?"s":""}</span>`:""}</div>
-      ${issues.map(fd).join("")}${!issues.length&&rest.length?`<div class="okline"><span style="font-weight:700">✓</span> ${rest.length===1?esc(rest[0].text):`${rest.length} checks passed`}</div>`:""}
-      ${(rest.length>1||tb||(issues.length&&rest.length))?`<button class="more" onclick="document.getElementById('${id}').classList.toggle('hidden');this.textContent=this.textContent.startsWith('Show')?'Hide details':'Show details'">Show details</button>
-      <div id="${id}" class="hidden">${rest.map(fd).join("")}${tb}</div>`:""}</div>`;
-  }
-  h += `</div></section><section class="stage final"><div class="num">04</div><div><h2>Outcome</h2><div class="lede">Where this job lands.</div>
-    <div class="outcome">${outcome(j)}</div></div></section></div>`;
-  $("#view").innerHTML = h;
+  flush();
+  const oc=awaiting?null:outcomeText(j);
+  if(oc) t+=P(`<div class="mcard ink"><div class="hd">Where this job lands</div><div class="bd outcome">${oc}</div></div>`);
+  if(pendingCards.length){ t+=`<div class="dayrule" style="color:var(--red)">Waiting for you</div>`+pendingCards.join(""); }
+  if(!awaiting && j.status!=="done" && !oc) t+=P(`<div class="txt muted">Working on it…</div>`);
+  const checks=j.steps.map(s=>`<li><span class="c ${s.status}">${s.status==="done"?"✓":s.status==="waiting"?"‖":s.status==="blocked"||s.status==="failed"?"✕":""}</span><div><div style="font-weight:500">${esc(verb(s.skill))}</div>${s.recovered?`<div class="muted" style="font-size:11.5px">recovered from ${s.recovered} failure</div>`:""}</div></li>`).join("");
+  const used={}; for(const s of j.steps) for(const f of (s.result?.findings||[])) for(const x of (f.sources||[])) if(x.ref && x.type!=="project" && x.type!=="email"){ const k=x.ref.replace(" (live)",""); used[k]=used[k]||new Set(); if(x.page) used[k].add("p."+x.page); if(x.row) used[k].add(x.row); }
+  const docsHtml=Object.entries(used).map(([n,pg])=>{const d=DOCS.find(x=>x.name===n);return `<a href="${d?"/docs/"+d.path:"#"}" target="_blank"><i class="bi ${n.endsWith(".pdf")?"bi-file-earmark-pdf":"bi-table"}"></i><div><div>${esc(n)}</div><div class="pg">${[...pg].sort().join(", ")}</div></div></a>`}).join("")||`<div class="muted" style="font-size:12.5px">No documents cited yet.</div>`;
+  const dh=(j.decisions||[]); const isProc=j.steps.some(s=>s.skill==="_verify_award");
+  const vendorsList=(j.steps.find(s=>s.skill==="bid_compare")?.result?.data?.ranking||[]).map(r=>r.vendor);
+  const decHtml=dh.length?`<h4>Decision history</h4><ul class="tl">${dh.map((x,i)=>`<li class="${i===dh.length-1?"cur":""}"><div class="v">v${x.version} · ${x.vendor?esc(x.vendor):"No vendor"}${x.amount_usd?" · "+money(x.amount_usd):""}</div><div class="c">Day ${x.day??0} · ${esc(x.cause)}</div></li>`).join("")}</ul>`:"";
+  const wiHtml=isProc&&!awaiting?`<h4>What if…</h4><div class="wi" id="wi"><label>Required on site</label><input type="date" id="wiDate">
+    <label>Budget (USD)</label><input type="number" id="wiBudget" placeholder="e.g. 350000" step="5000">
+    <label>Leave out</label><div class="vs">${vendorsList.map(v=>`<label style="all:unset;display:flex;gap:6px;font-size:13px"><input type="checkbox" value="${esc(v)}" class="wiX">${esc(v.replace(" (sample)",""))}</label>`).join("")}</div>
+    <button class="btn ink" style="margin-top:12px;width:100%;justify-content:center" onclick="runWhatIf('${j.job_id}')"><i class="bi bi-lightning"></i>Simulate</button><div id="wiRes"></div></div>`:"";
+  $("#main").innerHTML=`<div class="job"><div class="thread-wrap"><div class="jh">${badge(j.status)}<div class="t">${esc(j.text)}</div><span class="muted mono" style="margin-left:auto;font-size:11.5px;white-space:nowrap">${j.job_id}</span></div>
+    <div class="thread" id="thread"><div class="tin">${t}</div></div>
+    <div class="dock">${composer("jobText",S.pending.some(a=>a.job_id===arg)?"Reply yes to approve, or give Procura a new job…":"Give Procura a new job…",false)}</div></div>
+    <aside class="rp">${decHtml}${wiHtml}<h4>Plan</h4><ul class="chk">${checks}</ul><h4>Sources</h4><div class="doc-l">${docsHtml}</div>
+    <h4>Job</h4><div class="facts"><div><span>Status</span>${STATUS[j.status]}</div><div><span>Simulated day</span>${j.sim_day}</div><div><span>Steps done</span>${j.steps.filter(s=>s.status==="done").length}/${j.steps.length}</div><div><span>Waiting on you</span>${j.pending_approvals.length+j.open_conflicts.length}</div></div>
+    <div style="margin-top:16px"><a class="btn" href="#/ledger"><i class="bi bi-journal-text"></i>Full ledger</a></div></aside></div>`;
+  const th=$("#thread"); th.scrollTop=th.scrollHeight;
+}
+async function actionCard(aid,a){
+  const st=a?a.status:"pending_approval"; const p=a?a.payload:{}; const mail=a?.kind==="send_email"||a?.kind==="send_rfi";
+  const pending=st==="pending_approval";
+  const foot=pending?`<span class="muted" style="font-size:12.5px">${a.kind==="save_skill"?"Adds a skill to the registry.":"Irreversible. Waiting for your yes."}</span><button class="btn" style="margin-left:auto" onclick="decide('${aid}',false)">Decline</button><button class="btn redb" onclick="decide('${aid}',true)">Approve</button>`
+     :`<span class="resolved">${st==="executed"?"✓ Approved and done":st==="superseded"?"Replaced by a newer order":"Declined, nothing sent"}</span>`;
+  if(a?.kind==="save_skill") return `<div class="txt">That worked. May I save it as a skill, so next time I can do this directly?</div>
+   <div class="mcard ${pending?"red":""}"><div class="hd"><i class="bi bi-stars"></i>${esc(p.title)}</div><div class="bd"><div class="muted" style="font-size:12.5px">${esc(p.description)}</div>
+   <div style="margin-top:6px;font-size:12px"><span class="muted">Triggers on:</span> ${p.keywords.map(k=>`<span class="tag" style="text-transform:none;letter-spacing:0;margin-right:4px">${esc(k)}</span>`).join("")}</div></div><div class="ft">${foot}</div></div>`;
+  if(a?.kind==="send_rfi") return `<div class="txt">Before I order, may I ask ${esc(p.vendor)} whether they can meet the spec? They're cheaper if they can.</div>
+   <div class="mcard ${pending?"red":""}"><div class="hd"><i class="bi bi-question-circle"></i>${esc(p.subject)}</div><div class="bd"><div class="muted" style="font-size:12.5px">To ${esc(p.to)}</div><div class="mail">${esc(p.body)}</div></div><div class="ft">${foot}</div></div>`;
+  return `<div class="txt">${mail?"May I send this email?":"May I issue this purchase order?"}</div>
+   <div class="mcard ${pending?"red":""}"><div class="hd"><i class="bi ${mail?"bi-envelope":"bi-receipt"}"></i>${mail?esc(p.subject||""):`PO to ${esc(p.vendor||"")} · ${money(p.amount_usd||0)}`}</div>
+   <div class="bd">${mail?`<div class="muted" style="font-size:12.5px">To ${esc(p.to)}</div><div class="mail">${esc(p.body)}</div>`:`<div class="kv"><div><div class="k">Vendor</div><div class="v">${esc(p.vendor)}</div></div><div><div class="k">Amount</div><div class="v">${money(p.amount_usd||0)}</div></div><div><div class="k">Based on</div><div class="v">${esc(p.source)}</div></div></div>`}</div>
+   <div class="ft">${pending?`<span class="muted" style="font-size:12.5px">Irreversible. Waiting for your yes.</span><button class="btn" style="margin-left:auto" onclick="decide('${aid}',false)">Decline</button><button class="btn redb" onclick="decide('${aid}',true)">Approve</button>`
+     :`<span class="resolved">${st==="executed"?"✓ Approved and done":"Declined, nothing sent"}</span>`}</div></div>`;
 }
 
-async function renderReport(){
-  const r = await api("/api/report");
-  const col=(t,items,cls="")=>`<div class="${cls}"><div class="caps ${cls?"red":""}">${t}</div><ul>${items.length?items.map(x=>`<li>${esc(x)}</li>`).join(""):`<li class="muted">Nothing</li>`}</ul></div>`;
-  $("#view").innerHTML = `<div class="fadein"><div class="caps">Morning report · day ${S.day} · ${$("#dayDate").textContent}</div>
-    <h1 class="title" style="font-size:56px">Good morning.</h1><p class="muted mt-2 mb-4" style="font-size:16px">Where every job stands, in the format you'd send your CEO.</p>
-    ${r.jobs.length?"":`<p>No jobs yet.</p>`}
-    ${r.jobs.map(j=>`<section class="stage" style="grid-template-columns:1fr;padding:28px 0"><div><div class="d-flex gap-3 align-items-center"><span class="status ${statusCls(j.status)}">${STATUS[j.status]||j.status}</span></div>
-      <div class="serif mt-2" style="font-size:26px;line-height:1.15">${esc(j.job)}</div>
-      <div class="rep">${col("Done",j.done)}${col("Blockers",j.blockers,j.blockers.length?"blk":"")}${col("Next 24 hours",j.next_24h)}${col("Learnings",j.learnings)}</div></div></section>`).join("")}</div>`;
+/* APPROVALS */
+async function approvals(){
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Approvals</h1><p>Everything irreversible waits here, and on your phone, until you say yes.</p></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start">
+   <div>${S.pending.map(a=>{const p=a.payload,m=!!p.body;return `<div class="card" style="margin-bottom:14px"><div class="list-h"><div class="ic r li" style="padding:0;border:0;cursor:default"><div class="ic r"><i class="bi ${(AK[a.kind]||["bi-hand-index"])[0]}"></i></div></div>
+     <div style="margin-left:10px;min-width:0"><div style="font-weight:600">${alabel(a)}</div><div class="muted" style="font-size:12.5px">${a.kind==="issue_purchase_order"?"Based on "+esc(p.source):asub(a)} · <a href="#/job/${a.job_id}" style="border-bottom:1px dotted">${a.job_id}</a></div></div></div>
+     ${m?`<div style="padding:14px 18px"><div class="mail" style="margin:0">${esc(p.body)}</div></div>`:a.kind==="save_skill"?`<div style="padding:14px 18px" class="muted">${esc(p.description)}</div>`:""}
+     <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="decide('${a.id}',false)">Decline</button><button class="btn redb" onclick="decide('${a.id}',true)">Approve</button></div></div>`}).join("")||`<div class="card empty">All caught up. Nothing is waiting on you.</div>`}
+   ${S.history.length?`<div class="caps" style="margin:26px 0 10px">Recently decided</div><div class="card">${S.history.slice().reverse().map(a=>`<div class="li" style="cursor:default"><div class="ic"><i class="bi ${a.status==="executed"?"bi-check2":"bi-x"}"></i></div><div><div class="t">${esc(a.payload.subject||a.payload.title||"PO to "+a.payload.vendor)}</div><div class="s">${a.status==="executed"?"Approved and done":"Declined"} · ${esc(a.by||"")}</div></div></div>`).join("")}</div>`:""}</div>
+   <div><div class="caps" style="margin-bottom:10px;text-align:center">Same approvals, on your phone</div><div class="phone"><div class="screen"><div class="wa"><div class="a">P</div><div><b>Procura</b><div style="font-size:11px;opacity:.7">Project Alpha · mock WhatsApp</div></div></div>
+     <div class="chat">${S.history.map(a=>`<div class="b me"><b>${a.status==="executed"?"Yes":"No"}</b> · <span style="color:#54656f">${esc((a.payload.subject||a.payload.title||"PO to "+a.payload.vendor).replace("Overdue submittal ",""))}</span></div>`).join("")}${S.pending.map(a=>{const p=a.payload;return `<div class="b"><b>${{send_email:"May I send this email?",send_rfi:"May I ask this vendor?",issue_purchase_order:"May I issue this PO?",save_skill:"May I save a new skill?"}[a.kind]||"May I?"}</b><br>${alabel(a)}<div class="qr"><span onclick="decide('${a.id}',true)">Approve</span><span onclick="decide('${a.id}',false)">Decline</span></div></div>`}).join("")||`<div class="b">All caught up.</div>`}</div></div></div></div>
+  </div></div>`;
 }
 
-async function renderLedger(){
+/* REPORT */
+async function report(){
+  const r=await api("/api/report");
+  const col=(t,it,c="")=>`<div class="${c}"><div class="caps ${c?"red":""}">${t}</div><ul>${it.length?it.map(x=>`<li>${esc(x)}</li>`).join(""):`<li class="muted">Nothing</li>`}</ul></div>`;
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Morning report</h1><p>Day ${S.day} · ${$("#date").textContent}. Done, blockers, next 24 hours and learnings for every job.</p></div></div>
+  ${r.jobs.map(j=>`<div class="card" style="margin-bottom:16px"><div class="list-h" style="cursor:pointer" onclick="nav('#/job/${j.job_id}')"><h3 style="flex:1;min-width:0">${esc(j.job)}</h3>${badge(j.status)}</div>
+   <div class="rep">${col("Done",j.done)}${col("Blockers",j.blockers,j.blockers.length?"blk":"")}${col("Next 24 hours",j.next_24h)}${col("Learnings",j.learnings)}</div></div>`).join("")||`<div class="card empty">No jobs yet.</div>`}</div>`;
+}
+
+/* LEDGER */
+async function ledger(){
   const rows=(await api("/api/ledger")).reverse();
-  $("#view").innerHTML = `<div class="fadein"><div class="caps">Ledger · ${rows.length} entries</div><h1 class="title" style="font-size:48px">Every step, on the record.</h1>
-    <p class="muted mt-2 mb-3">Each specialist call, approval, action and event, newest first.</p>
-    <table class="tbl led"><tr><th>Time</th><th>Job</th><th>Who</th><th>What</th><th>Detail</th></tr>
-    ${rows.map(l=>`<tr><td class="mono muted">${l.at.slice(11,19)}</td><td class="mono">${l.job_id||"—"}</td><td>${esc(l.actor)}</td>
-      <td class="${["conflict_opened","step_error","duplicate_action_skipped"].includes(l.kind)?"x":""}" style="font-weight:500">${esc(l.kind.replace(/_/g," "))}</td>
-      <td class="mono muted" style="max-width:440px;word-break:break-word">${esc((l.detail||"").slice(0,200))}</td></tr>`).join("")}</table></div>`;
+  $("#main").innerHTML=`<div class="page fadein" style="max-width:1200px"><div class="ph"><div><h1>Ledger</h1><p>Every step, specialist call, approval, action and event. Newest first. ${rows.length} entries.</p></div></div>
+  <div class="card"><table class="tbl"><tr><th>Time</th><th>Day</th><th>Job</th><th>Who</th><th>What</th><th>Detail</th></tr>
+  ${rows.map(l=>`<tr><td class="mono muted">${l.at.slice(11,19)}</td><td>${l.day??"—"}</td><td>${l.job_id?`<a class="mono" href="#/job/${l.job_id}">${l.job_id}</a>`:"—"}</td><td>${esc(l.actor)}</td>
+   <td class="${["conflict_opened","step_error","duplicate_action_skipped"].includes(l.kind)?"x":""}" style="font-weight:500">${esc(l.kind.replace(/_/g," "))}</td><td class="mono muted" style="font-size:11.5px;max-width:420px;word-break:break-word">${esc((l.detail||"").slice(0,180))}</td></tr>`).join("")}</table></div></div>`;
 }
 
-function renderChat(){
-  let h="";
-  for (const a of S.history){ const label=a.payload.subject||`PO to ${a.payload.vendor}`;
-    h += `<div class="bub me">${a.status==="executed"?"Yes, go ahead":"No"}<div class="meta">✓✓</div></div><div class="bub">${a.status==="executed"?"Done":"Cancelled"}: ${esc(label)}<div class="meta">Procura</div></div>`; }
-  if (!S.pending.length) h += `<div class="bub">All caught up. I'll message you here when something needs a yes.<div class="meta">Procura</div></div>`;
-  for (const a of S.pending){ const p=a.payload;
-    h += `<div class="bub">${a.kind==="send_email"?`<b>May I send this email?</b><br>To ${esc(p.to)}<div class="mail">${esc(p.subject)}\n\n${esc(p.body)}</div>`
-      :`<b>May I issue this purchase order?</b><br>${esc(p.vendor)} · ${money(p.amount_usd)}<br><span style="color:#667781">Based on ${esc(p.source)}</span>`}
-      <div class="meta">${a.job_id}</div><div class="qr"><button onclick="decide('${a.id}',true)">Approve</button><button onclick="decide('${a.id}',false)">Decline</button></div></div>`; }
-  $("#chat").innerHTML=h; $("#chat").scrollTop=$("#chat").scrollHeight;
+/* SKILLS */
+async function skills(){
+  const sk=await api("/api/skills");
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Skills</h1><p>The specialists Procura can call. Each one is a config file in <span class="mono">skills/</span>, so a new kind of job means a new skill, not a new agent.</p></div></div>
+  <div class="grid3">${sk.map(s=>`<div class="card skill"><div style="display:flex;gap:6px"><span class="tag ${s.action_class==="irreversible"?"r":""}">${s.action_class==="irreversible"?"Needs approval":"Read only"}</span>${s.mock?`<span class="tag">Mock</span>`:""}${s.recipe?`<span class="tag r">Learned</span>`:""}</div>
+   <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><div class="muted" style="font-size:12px;margin-top:12px"><b style="color:var(--ink2)">Returns:</b> ${esc(s.outputs)}</div>${s.recipe?`<ol class="work" style="margin-top:10px">${s.recipe.map(x=>`<li style="font-size:12.5px">${esc(x.op)}${x.table?" · "+esc(x.table):""}${x.on?" on "+esc(x.on):""}</li>`).join("")}</ol><div class="muted" style="font-size:12px">Learned from <a href="#/job/${s.learned_from}" style="border-bottom:1px dotted">${esc(s.learned_from)}</a></div>`:""}<div class="mono muted" style="font-size:11px;margin-top:8px">${esc(s.name)}</div></div>`).join("")}
+   <div class="card skill" style="border-style:dashed;background:transparent"><span class="tag">Add your own</span><h3>New skill</h3><p>Drop a YAML file describing what it does, its inputs and outputs into <span class="mono">skills/</span>, plus a short function. The planner picks it up on the next job.</p></div></div></div>`;
 }
 
-async function pick(id){ cur=id; page="jobs"; renderList(); await render(); window.scrollTo({top:0}); }
-async function startJob(text){ text = text ?? $("#jobText").value.trim(); if(!text) return;
-  const j=await post("/api/jobs",{text}); cur=j.job_id; page="jobs"; $("#jobText").value=""; modal(false); toast("Planned. Check the brief, then start."); await load(); }
-async function confirmJob(id){ await post(`/api/jobs/${id}/confirm`); toast("Started"); await load(); }
-async function decide(id,ok){ await post(`/api/actions/${id}`,{approve:ok}); toast(ok?"Approved. Done exactly once.":"Declined. Nothing was sent."); await load(); }
-async function act(w){ if(w==="reset"&&!confirm("Start the demo from scratch?")) return;
-  const r=await post("/api/"+w); if(w==="reset") cur=null;
-  toast(w==="day"?`Day ${r.day}. Replies, slips and failures replayed.`:w==="restart"?"Agent restarted from saved state. Nothing repeated.":"Demo reset"); await load(); }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"){modal(false);drawer(false);} });
-document.querySelector('.nav a[data-p="jobs"]').classList.add("on"); load();
+/* DOCUMENTS */
+async function docs(){
+  const d=await api("/api/documents");
+  const ic=t=>t==="PDF"?"bi-file-earmark-pdf":t==="CSV"?"bi-filetype-csv":"bi-filetype-json";
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Documents</h1><p>Project Alpha's files: quotes, the spec, logs and the schedule. All synthetic sample data. Procura cites these down to the page.</p></div></div>
+  <div class="card"><table class="tbl"><tr><th>Name</th><th>Kind</th><th>Type</th><th class="n">Size</th><th></th></tr>
+  ${d.map(x=>`<tr class="click" onclick="window.open('/docs/${x.path}','_blank')"><td><i class="bi ${ic(x.type)} ${x.type==="PDF"?"red":"muted"}" style="margin-right:8px"></i><b style="font-weight:500">${esc(x.name)}</b><div class="muted mono" style="font-size:11px;margin-left:24px">${esc(x.path)}</div></td><td>${x.kind}</td><td>${x.type}</td><td class="n">${(x.bytes/1024).toFixed(1)} KB</td><td class="n"><i class="bi bi-box-arrow-up-right muted"></i></td></tr>`).join("")}</table></div></div>`;
+}
+
+async function runWhatIf(jid){
+  const body={}; const dte=$("#wiDate").value, bud=$("#wiBudget").value, ex=[...document.querySelectorAll(".wiX:checked")].map(x=>x.value);
+  if(dte) body.required_on_site=dte; if(bud) body.budget_usd=+bud; if(ex.length) body.exclude_vendors=ex;
+  if(!Object.keys(body).length){ toast("Change a date, budget or vendor first"); return; }
+  const r=await post(`/api/jobs/${jid}/whatif`,body);
+  $("#wiRes").innerHTML=`<div class="wres fadein"><div class="caps">${esc(r.changes.join(" · "))}</div><div class="big" style="margin-top:6px">${esc(r.verdict)}</div>
+   ${r.vendors.map(v=>`<div class="row"><span>${esc(v.vendor.replace(" (sample)",""))}</span><span class="${v.changed?"chg":"muted"}">${esc(v.after)}</span></div>`).join("")}
+   <div class="muted" style="font-size:11.5px;margin-top:8px">${esc(r.note)}</div></div>`;
+}
+async function confirmJob(id){ await post(`/api/jobs/${id}/confirm`); toast("Started"); render(); }
+async function decide(id,ok){ await post(`/api/actions/${id}`,{approve:ok}); toast(ok?"Approved. Done exactly once.":"Declined. Nothing was sent."); render(); }
+async function act(w){ if(w==="reset"&&!confirm("Start the demo from scratch?")) return; const r=await post("/api/"+w);
+  toast(w==="day"?`Day ${r.day}. Replies, slips and failures replayed.`:w==="restart"?"Agent restarted from saved state. Nothing repeated.":"Demo reset"); if(w==="reset") nav("#/home"); else render(); }
+render();
 </script>
 </body>
 </html>

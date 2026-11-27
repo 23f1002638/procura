@@ -52,7 +52,24 @@ Example client config:
 | `send_event` | Something happened: `reply_received`, `date_slipped`, `new_document`, `tool_failure` |
 | `advance_day` | Simulation: move forward one day, replay scripted events |
 | `daily_report` | Done, blockers, next 24 hours, learnings |
+| `what_if` | Simulate a deadline/budget/vendor change; read-only |
+| `decision_history` | Every version of the recommendation and what caused it |
 | `job_ledger` | Every step, specialist call, approval and action |
+
+## What makes Procura different
+
+1. **Clarification loop (RFIs).** When the cheapest vendor misses the spec, Procura drafts a question to that vendor
+   (for approval) and holds the order. The reply ("65 kA for +$9,000") becomes evidence, the bids are re-checked and
+   the decision can change. Silent vendors time out after 3 days; replies to questions never asked are not trusted.
+2. **Decision history.** Every recommendation is versioned with its cause and evidence:
+   v1 Vendor B $347,000 (initial analysis) → v2 Vendor A $331,000 (Vendor A replied: 65 kA, +$9,000).
+   A pending order to the old vendor is withdrawn automatically; an order already issued raises a conflict instead.
+3. **What-if simulator.** Change the deadline, budget or leave vendors out and see how the award would change,
+   vendor by vendor. Same decision rule as the live job (`decide.py`); the real job is never touched.
+4. **Solves jobs it was never built for.** For a new question ("Which deliveries next week clash with the crane
+   schedule?") Procura combines safe building blocks (load, window, join, time overlap, select) over the project's
+   tables, shows its working, cites the exact rows, and offers to save the recipe as a new skill. Recipes are data,
+   never generated code. Truly out-of-scope jobs still get an honest "no skill for this".
 
 ## Reading documents
 

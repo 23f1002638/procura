@@ -17,6 +17,15 @@
   }
  },
  {
+  "day": 2,
+  "kind": "rfi_reply",
+  "payload": {
+   "vendor": "Vendor A (sample)",
+   "from": "sales@vendora-sample.test",
+   "body": "Yes, we can supply the same lineup with a 65 kA short-circuit rating for an additional $9,000. Delivery is unchanged."
+  }
+ },
+ {
   "day": 3,
   "kind": "date_slipped",
   "payload": {

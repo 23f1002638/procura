@@ -62,6 +62,21 @@ def daily_report() -> dict:
 
 
 @server.tool()
+def what_if(job_id: str, required_on_site: str | None = None, budget_usd: int | None = None,
+            exclude_vendors: list[str] | None = None) -> dict:
+    """Simulate a change (deadline, budget, leaving vendors out) and see how the award would change. Read-only."""
+    from .whatif import simulate
+    return simulate(engine, job_id, {"required_on_site": required_on_site, "budget_usd": budget_usd,
+                                     "exclude_vendors": exclude_vendors})
+
+
+@server.tool()
+def decision_history(job_id: str) -> list[dict]:
+    """Every version of the job's recommendation, with what caused each change and the evidence."""
+    return engine.store.decisions(job_id)
+
+
+@server.tool()
 def job_ledger(job_id: str) -> list[dict]:
     """Every step, specialist call, approval and action for a job, in order."""
     return engine.store.ledger(job_id)
