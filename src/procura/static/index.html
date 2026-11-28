@@ -195,6 +195,36 @@ button{font-family:inherit;cursor:pointer}
 .work li{counter-increment:w;display:flex;gap:10px;padding:5px 0;font-size:13.5px}
 .work li::before{content:counter(w);width:20px;height:20px;border-radius:6px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
 .dec{border-left:3px solid var(--red)}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(21,20,19,.4);z-index:60;display:grid;place-items:center}
+.modal-box{background:var(--card);border-radius:16px;width:min(820px,94vw);max-height:84vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal-box pre{flex:1;overflow:auto;margin:0;padding:16px 20px;background:var(--paper);font-family:var(--mono);font-size:12px;line-height:1.55;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.esc{display:inline-flex;gap:5px;align-items:center;font-size:11.5px;font-weight:600;color:var(--red);background:var(--red-soft);border:1px solid var(--red-line);border-radius:999px;padding:1px 8px;margin-left:8px}
+/* rules */
+.rule{display:flex;gap:16px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px;background:var(--paper)}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg button:disabled{cursor:not-allowed}
+/* builder */
+.bld{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+.bstep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.bstep .no{width:24px;height:24px;border-radius:7px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;margin-top:4px}
+.bstep .fields{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.bstep select,.bstep input,.binput{border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:var(--paper);font:inherit;font-size:13px;min-width:110px}
+.bstep .op{font-weight:600;background:var(--card)}
+.bstep .rm{border:0;background:none;color:var(--muted);font-size:16px}
+.bstep .rm:hover{color:var(--red)}
+.fl{display:flex;flex-direction:column;gap:2px}
+.fl span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tref{font-size:12.5px}
+.tref .t{font-weight:600;margin-top:10px}
+.tref .c{color:var(--muted);font-family:var(--mono);font-size:11.5px;line-height:1.6}
+.mic{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);display:grid;place-items:center;font-size:15px}
+.mic:hover{border-color:var(--ink)}
+.mic.on{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(179,38,30,.45)}70%{box-shadow:0 0 0 10px rgba(179,38,30,0)}100%{box-shadow:0 0 0 0 rgba(179,38,30,0)}}
 /* skills, docs, report */
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .skill{padding:18px}
@@ -235,12 +265,13 @@ button{font-family:inherit;cursor:pointer}
       <a href="#/report" data-r="report"><i class="bi bi-sunrise"></i>Morning report</a>
       <a href="#/ledger" data-r="ledger"><i class="bi bi-journal-text"></i>Ledger</a>
       <a href="#/skills" data-r="skills"><i class="bi bi-puzzle"></i>Skills</a>
+      <a href="#/rules" data-r="rules"><i class="bi bi-sliders"></i>Approval rules</a>
       <a href="#/docs" data-r="docs"><i class="bi bi-folder2-open"></i>Documents</a>
     </nav>
     <div class="recent"><div class="caps">Recent jobs</div><div id="recent"></div></div>
     <div class="sim">
       <div class="caps" style="margin-bottom:6px">Simulation · Project Alpha</div>
-      <div class="day" id="day">Day 0</div><div class="muted" style="font-size:12px" id="date"></div>
+      <div class="day" id="day">Day 0</div><div class="muted" style="font-size:12px" id="date"></div><div class="red" style="font-size:11.5px;margin-top:4px" id="leave"></div>
       <div class="row"><button class="sb" onclick="act('day')" title="Replies arrive, dates slip, tools fail"><i class="bi bi-skip-forward"></i>Next day</button>
         <button class="sb" onclick="act('restart')" title="Kill the agent; resume from saved state"><i class="bi bi-arrow-clockwise"></i>Restart</button>
         <button class="sb" style="flex:0 0 34px" onclick="act('reset')" title="Reset demo"><i class="bi bi-trash3"></i></button></div>
@@ -263,7 +294,8 @@ const SK={bid_compare:["Compared the bids","Compare the bids"],spec_compliance:[
   _verify_award:["Cross-checked the specialists","Cross-check and decide"],_propose_award:["Prepared the purchase order","Prepare the order"],
   _track_replies:["Checked vendor replies","Track vendor replies"],_missing_skill:["Looked for a matching skill","Find a skill"],
   _clarify:["Checked who to ask before ordering","Ask before ordering"],_compose:["Worked it out from the project tables","Combine building blocks"],
-  _offer_skill:["Offered to save this as a skill","Save as a skill"]};
+  _offer_skill:["Offered to save this as a skill","Save as a skill"],gather_context:["Gathered the context","Gather context"],
+  _watch_delivery:["Checked the delivery","Watch the delivery"]};
 const past=k=>(SK[k]||[k])[0], verb=k=>(SK[k]||[,k.replace(/^_/,"").replace(/_/g," ")])[1];
 const MARK={verified:"✓",contradicted:"✕",missing:"?",partially_verified:"–"};
 let S=null, route="home", arg=null;
@@ -279,19 +311,21 @@ async function refresh(){
   $("#day").textContent="Day "+S.day;
   $("#date").textContent=new Date(S.date+"T00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   $("#nApp").style.display=S.pending.length?"":"none"; $("#nApp").textContent=S.pending.length;
+  const ap=S.approvers||{}; $("#leave").innerHTML=ap.on_leave_until>=S.day?`<i class="bi bi-airplane"></i> ${esc(ap.primary)} on leave until day ${ap.on_leave_until} · approvals go to ${esc(ap.backup)}`:"";
   $("#recent").innerHTML=[...S.jobs].reverse().map(j=>`<a href="#/job/${j.id}" class="${route==="job"&&arg===j.id?"on":""}" title="${esc(j.text)}"><span class="d ${cls(j.status)}"></span>${esc(j.text)}</a>`).join("")||`<div class="muted" style="padding:6px 10px;font-size:12.5px">No jobs yet</div>`;
 }
 async function render(){
   const h=location.hash.replace(/^#\//,"").split("/"); route=h[0]||"home"; arg=h[1]||null;
   await refresh();
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.r===route));
-  const fn={home,jobs,job,approvals,report,ledger,skills,docs}[route]||home;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  const fn=(route==="skills"&&arg==="new")?builder:({home,jobs,job,approvals,report,ledger,skills,docs,rules}[route]||home);
   await fn(); $("#main").scrollTop=0;
 }
 
 function composer(id,placeholder,big=true){
   return `<div class="composer"><textarea id="${id}" rows="${big?2:1}" placeholder="${placeholder}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submit('${id}')}"></textarea>
-    <div class="bar"><span class="muted" style="font-size:12px"><i class="bi bi-shield-check"></i> Procura asks before anything irreversible</span><button class="send" onclick="submit('${id}')"><i class="bi bi-arrow-up"></i></button></div></div>`;
+    <div class="bar"><span class="muted" style="font-size:12px"><i class="bi bi-shield-check"></i> Procura asks before anything irreversible</span><button class="mic" style="margin-left:auto" title="Speak (Chrome)" onclick="dictate('${id}',this)"><i class="bi bi-mic"></i></button><button class="send" style="margin-left:0" onclick="submit('${id}')"><i class="bi bi-arrow-up"></i></button></div></div>`;
 }
 async function submit(id){ const el=$("#"+id); const t=el.value.trim(); if(!t) return;
   if(route==="job" && /^(yes|approve|go ahead|ok)\b/i.test(t)){ const p=S.pending.filter(a=>a.job_id===arg); if(p.length){ for(const a of p) await post(`/api/actions/${a.id}`,{approve:true}); toast(`Approved ${p.length}. Done exactly once.`); return render(); } }
@@ -316,7 +350,7 @@ const AK={send_email:["bi-envelope","Email"],send_rfi:["bi-question-circle","Que
 const alabel=a=>{const p=a.payload;return a.kind==="issue_purchase_order"?`Issue PO to ${esc(p.vendor)} · ${money(p.amount_usd)}`:esc(p.subject||p.title||a.kind)};
 const asub=a=>{const p=a.payload;return (AK[a.kind]||["",a.kind])[1]+(p.to?" to "+esc(p.to):"")};
 const approvalLi=a=>`<div class="li" onclick="nav('#/job/${a.job_id}')"><div class="ic r"><i class="bi ${(AK[a.kind]||["bi-hand-index"])[0]}"></i></div>
-  <div style="flex:1;min-width:0"><div class="t">${alabel(a)}</div><div class="s">${asub(a)} · ${a.job_id}</div></div><i class="bi bi-chevron-right muted"></i></div>`;
+  <div style="flex:1;min-width:0"><div class="t">${alabel(a)}</div><div class="s">${asub(a)} · ${a.job_id}${a.escalated_to?` <span class="esc">Escalated to ${esc(a.escalated_to)}</span>`:""}</div></div><i class="bi bi-chevron-right muted"></i></div>`;
 
 /* JOBS */
 async function jobs(){
@@ -337,7 +371,9 @@ function tableFor(s){const d=(s.result||{}).data||{};
   if(s.skill==="schedule_check"&&d.late_submittals)return `<table class="tbl" style="margin-top:8px;background:var(--paper)"><tr><th>Submittal</th><th class="n">Days late</th><th>Activity</th><th>Risk</th></tr>${d.late_submittals.map(x=>`<tr><td class="mono">${x.submittal}</td><td class="n">${x.days_late}</td><td class="mono">${x.activity}</td><td class="${x.schedule_risk?"x":""}">${x.schedule_risk?"At risk":"OK"}</td></tr>`).join("")}</table>`;
   return "";}
 function outcomeText(j){const by=k=>j.steps.find(s=>s.skill===k);const v=by("_verify_award"),t=by("_track_replies"),m=by("_missing_skill");
-  const c=by("_compose"); if(c?.result){const n=c.result.data.count;return n?`Found <em>${n} clash${n>1?"es":""}</em>, each traced to the exact rows in the project tables.${c.result.data.skill?"":" Save it as a skill and I'll answer this directly next time."}`:"Nothing found. The project tables show no matches for this question."}
+  const c=by("_compose"); if(c?.result){const n=c.result.data.count;const word=/clash|overlap|conflict/i.test(j.text)?["clash","clashes"]:["match","matches"];return n?`Found <em>${n} ${n>1?word[1]:word[0]}</em>, each traced to the exact rows in the project tables.${c.result.data.skill?"":" Save it as a skill and I'll answer this directly next time."}`:"Nothing found. The project tables show no matches for this question."}
+  const wd=by("_watch_delivery"); if(wd?.result?.data?.expected){const w=wd.result.data;return w.slack_days<0?`Ordered from ${esc(w.vendor)}, but it's now expected ${esc(w.expected)}: <em>${-w.slack_days} days late</em> for ${esc(w.needed)}. Expedite request drafted.`:`Ordered from ${esc(w.vendor)}. Expected ${esc(w.expected)}, needed ${esc(w.needed)}: <em>${w.slack_days} days to spare</em>. I'm watching it.`}
+  if(wd?.result?.data?.delivered) return `Delivered. The job is complete.`;
   const pa=by("_propose_award"); if(pa?.status==="waiting"&&pa.result) return esc(pa.result.findings?.[0]?.text||"Holding the order while I wait for an answer.").replace(/until (.*?) answer/,"until <em>$1</em> answer");
   if(m)return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. Add one under Skills, or tell me how to break the job down.`;
   if(v?.result?.data?.recommended){const r=v.result.data.recommended;return `Award to ${esc(r.vendor)} at ${money(r.true_total_usd)}.${j.open_conflicts.length?" The cheapest bid was <em>rejected</em> after a conflict check.":""}`}
@@ -359,10 +395,10 @@ async function job(){
   t+=U(j.text,"day 0");
   t+=P(`<div class="txt">Here's how I understood the job, and my plan.</div>
     <div class="mcard"><div class="hd"><i class="bi bi-clipboard"></i>Brief</div><div class="bd"><div class="kv">${brief.map(([k,v])=>`<div><div class="k">${esc(k.replace(/_/g," "))}</div><div class="v">${esc(typeof v==="object"?JSON.stringify(v):v)}</div></div>`).join("")}</div></div>
-    <div class="hd" style="border-top:1px solid var(--line)"><i class="bi bi-list-ol"></i>Plan</div><div class="bd"><ol class="plan-l">${j.steps.map(s=>`<li><div><b>${esc(verb(s.skill))}</b> <span class="g">· ${esc(s.goal)}</span></div></li>`).join("")}</ol></div>
+    <div class="hd" style="border-top:1px solid var(--line)"><i class="bi bi-list-ol"></i>Plan</div><div class="bd"><ol class="plan-l">${((j.plan_versions||[])[0]?.steps||j.steps).map(s=>`<li><div><b>${esc(verb(s.skill))}</b> <span class="g">· ${esc(s.goal)}</span></div></li>`).join("")}</ol></div>
     ${awaiting?`<div class="ft"><span class="muted" style="font-size:12.5px">Nothing runs until you say so.</span><button class="btn ink" style="margin-left:auto" onclick="confirmJob('${j.job_id}')">Looks right, start <i class="bi bi-arrow-right"></i></button></div>`:""}</div>`,"day 0");
   for(const l of L){ const d=l.detail?JSON.parse(l.detail):{};
-    const SHOWN=["decision_made","decision_changed","rfi_answered","rfi_reply_unsolicited","conflict_resolved","action_superseded","skill_learned","brief_confirmed","step_finished","step_error","conflict_opened","action_proposed","approved","rejected","reply_classified","duplicate_action_skipped","action_executed"];
+    const SHOWN=["plan_updated","price_changed","document_missing","document_received","delivery_news","approver_on_leave","approval_escalated","approval_reminder","auto_approved","decision_made","decision_changed","rfi_answered","rfi_reply_unsolicited","conflict_resolved","action_superseded","skill_learned","brief_confirmed","step_finished","step_error","conflict_opened","action_proposed","approved","rejected","reply_classified","duplicate_action_skipped","action_executed"];
     if(!SHOWN.includes(l.kind)) continue;
     const isRerun=l.kind==="step_finished"&&seenSeq.has(d.step);
     const silent=l.kind==="step_finished"&&(()=>{const s_=j.steps.find(x=>x.seq===d.step);return s_&&(s_.skill==="_offer_skill"||(s_.skill==="_propose_award"&&d.status==="waiting"));})();
@@ -372,11 +408,19 @@ async function job(){
     if(l.kind==="brief_confirmed") t+=U("Looks right, start.");
     else if(l.kind==="step_finished"){ const s=j.steps.find(x=>x.seq===d.step); if(!s) continue; const r=s.result||{}; const fs=r.findings||[];
       if(seenSeq.has(d.step)){ if(s.skill==="_propose_award"&&d.status==="waiting") continue;
+        if(s.skill==="_watch_delivery"){ const late=fs.find(f=>f.state==="contradicted"); if(late){ flush(); t+=P(`<div class="mcard red"><div class="hd"><i class="bi bi-truck"></i>Delivery is now late</div><div class="bd">${fd(late)}</div></div>`); } continue; }
         const iss=fs.filter(f=>["contradicted","missing"].includes(f.state)).length;
         const nm=verb(s.skill).toLowerCase(); if(!buf.some(x=>x.startsWith(nm))) buf.push(nm+(iss?` <span class="red">(${iss} issue${iss>1?"s":""})</span>`:"")); continue; }
       seenSeq.add(d.step);
       const issues=fs.filter(f=>["contradicted","missing"].includes(f.state)), rest=fs.filter(f=>!issues.includes(f)), tb=tableFor(s), id="d"+l.seq;
       const ic=d.status==="done"?"":d.status==="waiting"?"w":"b";
+      if(s.skill==="gather_context"){ const g=r.data||{}; const em=fs.filter(f=>f.text.startsWith("Email")), miss=fs.filter(f=>f.state==="missing");
+        t+=P(`<div class="step-line"><span class="ok">✓</span><b>${esc(past(s.skill))}</b><span class="muted">· ${em.length} email${em.length===1?"":"s"}, ${g.have?.length||0} items${miss.length?` · <span class="red">${miss.length} missing</span>`:""}</span></div>
+          <div class="mcard"><div class="hd"><i class="bi bi-search"></i>What I gathered</div><div class="bd">
+          ${miss.length?`<div class="caps red" style="margin-bottom:4px">Missing</div>${miss.map(fd).join("")}<div style="height:8px"></div>`:""}
+          <div class="caps" style="margin-bottom:4px">Have</div><div style="font-size:13.5px">${(g.have||[]).map(h=>`<span class="tag" style="text-transform:none;letter-spacing:0;margin:0 4px 4px 0;font-weight:500">${esc(h)}</span>`).join("")}</div>
+          ${em.length?`<div class="caps" style="margin:10px 0 4px">Related emails</div>${em.map(fd).join("")}`:""}</div></div>`,`confidence ${(d.confidence??1).toFixed(2)}`); continue; }
+      if(s.skill==="_watch_delivery"&&!isRerun){ const w=r.data||{}; if(w.expected) t+=P(`<div class="step-line"><span class="ok ${w.slack_days<0?"b":"w"}">${w.slack_days<0?"✕":"‖"}</span><b>Watching the delivery</b><span class="muted">· expected ${esc(w.expected)}, needed ${esc(w.needed)}</span></div>${fs.filter(f=>f.state==="contradicted").length?`<div class="mcard"><div class="bd">${fs.map(fd).join("")}</div></div>`:""}`); continue; }
       if(s.skill==="_compose"){ const w=r.data||{}; t+=P(`<div class="step-line"><span class="ok">✓</span><b>${esc(past(s.skill))}</b><span class="muted">· ${w.count} result${w.count===1?"":"s"}${w.skill?" · using a learned skill":""}</span></div>
         <div class="mcard"><div class="hd"><i class="bi bi-diagram-3"></i>How I worked it out</div><div class="bd"><ol class="work">${(w.steps||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
         <div class="muted" style="font-size:12px;margin-top:6px">Only safe building blocks over the project's own tables. No code was generated or run.</div></div>
@@ -393,12 +437,21 @@ async function job(){
     else if(l.kind==="rfi_answered") t+=`<div class="note ${d.result==="declined"?"":"r"}"><i class="bi bi-reply"></i>${esc(d.vendor)} answered: “${esc(d.quote)}”</div>`;
     else if(l.kind==="rfi_reply_unsolicited") t+=`<div class="note"><i class="bi bi-shield-exclamation"></i>${esc(d.vendor)} sent an answer to a question I never asked. Held for review, not used.</div>`;
     else if(l.kind==="conflict_resolved") t+=`<div class="note"><i class="bi bi-check2-circle"></i>Conflict resolved: ${esc(d.summary)}. ${esc(d.note)}.</div>`;
-    else if(l.kind==="action_superseded") t+=`<div class="note"><i class="bi bi-arrow-left-right"></i>Withdrew the pending order to ${esc(d.vendor)}; it's replaced by one to ${esc(d.by)}.</div>`;
+    else if(l.kind==="action_superseded") t+=`<div class="note"><i class="bi bi-arrow-left-right"></i><span>${d.reason?`Withdrew the request about ${esc(d.vendor)}: ${esc(d.reason)}.`:`Withdrew the pending order to ${esc(d.vendor)}${d.amount_usd?` (${money(d.amount_usd)})`:""}; it's replaced by one to ${esc(d.by)}${d.new_amount_usd?` at ${money(d.new_amount_usd)}`:""}.`}</span></div>`;
     else if(l.kind==="skill_learned") t+=`<div class="note r"><i class="bi bi-stars"></i>Saved as a new skill: <b style="margin:0 3px;color:var(--ink)">${esc(d.name)}</b>. Next time I'll use it directly.</div>`;
+    else if(l.kind==="plan_updated") t+=P(`<div class="mcard dec"><div class="hd"><i class="bi bi-list-ol"></i>Plan updated · v${d.version}</div><div class="bd"><div>Added: <b>${(d.added||[]).map(esc).join(", ")}</b></div><div class="muted" style="font-size:12.5px;margin-top:4px">Because: ${esc(d.reason)}</div></div></div>`);
+    else if(l.kind==="price_changed") t+=`<div class="note r"><i class="bi bi-currency-dollar"></i><span>${esc(d.vendor)} changed its price by ${d.delta_usd>0?"+":""}${money(d.delta_usd)}: “${esc(d.quote)}”</span></div>`;
+    else if(l.kind==="document_missing") t+=`<div class="note r"><i class="bi bi-file-earmark-x"></i><span>${esc(d.file)} is missing or unreadable (${esc(d.reason)}). I've left that vendor out for now and drafted a request to resend it.</span></div>`;
+    else if(l.kind==="document_received") t+=`<div class="note"><i class="bi bi-file-earmark-check"></i><span>${esc(d.file)} arrived again. That vendor is back in the comparison.</span></div>`;
+    else if(l.kind==="delivery_news") t+=`<div class="note r"><i class="bi bi-truck"></i><span>Delivery news from ${esc(d.vendor)}: “${esc(d.quote)}”</span></div>`;
+    else if(l.kind==="approver_on_leave") t+=`<div class="note"><i class="bi bi-airplane"></i><span>${esc(d.who)} is on leave until day ${esc(d.until_day)}. Approvals that wait more than a day go to ${esc(d.backup)}.</span></div>`;
+    else if(l.kind==="approval_escalated") t+=`<div class="note r"><i class="bi bi-arrow-up-right-circle"></i><span>An approval waited ${d.waited_days} day${d.waited_days>1?"s":""} while ${esc(d.from)} is away, so I sent it to ${esc(d.to)}.</span></div>`;
+    else if(l.kind==="approval_reminder") t+=`<div class="note"><i class="bi bi-bell"></i><span>Reminded ${esc(d.to)}: an approval has been waiting ${d.waited_days} days.</span></div>`;
+    else if(l.kind==="auto_approved") t+=`<div class="note"><i class="bi bi-sliders"></i><span>Done without asking, because of your rule: <b style="color:var(--ink)">${esc(d.rule)} = automatic</b>.</span></div>`;
     else if(l.kind==="step_error") t+=`<div class="note r"><i class="bi bi-exclamation-triangle"></i><span>“${esc(verb(d.skill))}” failed (${esc(d.error)}). ${d.will_retry?"Retrying automatically.":"Giving up for now."}</span></div>`;
 
     else if(l.kind==="reply_classified") t+=`<div class="note"><i class="bi bi-envelope-open"></i>Reply about ${esc(d.submittal)}: marked <b style="color:var(--ink);margin:0 3px">${esc(d.status)}</b> in the submittal log. ${esc(d.note)}.</div>`;
-    else if(l.kind==="duplicate_action_skipped") t+=`<div class="note"><i class="bi bi-shield-check"></i>Already did this before a restart, so I skipped it. Nothing sent twice.</div>`;
+    else if(l.kind==="duplicate_action_skipped") t+=`<div class="note"><i class="bi bi-shield-check"></i>This was already done or already waiting for you, so I didn't repeat it.</div>`;
     else if(l.kind==="conflict_opened") t+=P(`<div class="mcard red"><div class="hd"><i class="bi bi-exclamation-octagon"></i>Specialists disagree</div><div class="bd">${esc(d.summary)}. I won't pass this through as a recommendation; I'll pick the best option that passes every check.</div></div>`);
     else if(l.kind==="action_proposed"){ const a=acts[d.action_id]; const card=P(await actionCard(d.action_id,a));
       if(a && a.status==="pending_approval") pendingCards.push(card); else t+=card; }
@@ -408,7 +461,8 @@ async function job(){
   flush();
   const oc=awaiting?null:outcomeText(j);
   if(oc) t+=P(`<div class="mcard ink"><div class="hd">Where this job lands</div><div class="bd outcome">${oc}</div></div>`);
-  if(pendingCards.length){ t+=`<div class="dayrule" style="color:var(--red)">Waiting for you</div>`+pendingCards.join(""); }
+  if(pendingCards.length){ t+=`<div class="dayrule" style="color:var(--red)">Waiting for you</div>`+pendingCards.join("")+
+    `<div style="text-align:center;margin:-6px 0 18px"><button class="btn" onclick="voiceApprove('${j.job_id}',this)"><i class="bi bi-mic"></i>Approve by voice</button><div class="muted" style="font-size:11.5px;margin-top:6px">Say “approve” or “decline”. Applies to the next item waiting.</div></div>`; }
   if(!awaiting && j.status!=="done" && !oc) t+=P(`<div class="txt muted">Working on it…</div>`);
   const checks=j.steps.map(s=>`<li><span class="c ${s.status}">${s.status==="done"?"✓":s.status==="waiting"?"‖":s.status==="blocked"||s.status==="failed"?"✕":""}</span><div><div style="font-weight:500">${esc(verb(s.skill))}</div>${s.recovered?`<div class="muted" style="font-size:11.5px">recovered from ${s.recovered} failure</div>`:""}</div></li>`).join("");
   const used={}; for(const s of j.steps) for(const f of (s.result?.findings||[])) for(const x of (f.sources||[])) if(x.ref && x.type!=="project" && x.type!=="email"){ const k=x.ref.replace(" (live)",""); used[k]=used[k]||new Set(); if(x.page) used[k].add("p."+x.page); if(x.row) used[k].add(x.row); }
@@ -423,15 +477,15 @@ async function job(){
   $("#main").innerHTML=`<div class="job"><div class="thread-wrap"><div class="jh">${badge(j.status)}<div class="t">${esc(j.text)}</div><span class="muted mono" style="margin-left:auto;font-size:11.5px;white-space:nowrap">${j.job_id}</span></div>
     <div class="thread" id="thread"><div class="tin">${t}</div></div>
     <div class="dock">${composer("jobText",S.pending.some(a=>a.job_id===arg)?"Reply yes to approve, or give Procura a new job…":"Give Procura a new job…",false)}</div></div>
-    <aside class="rp">${decHtml}${wiHtml}<h4>Plan</h4><ul class="chk">${checks}</ul><h4>Sources</h4><div class="doc-l">${docsHtml}</div>
+    <aside class="rp">${decHtml}${wiHtml}<h4>Plan <span class="muted" style="font-family:var(--sans);font-size:12px">v${(j.plan_versions||[]).length||1}</span></h4><ul class="chk">${checks}</ul><h4>Sources</h4><div class="doc-l">${docsHtml}</div>
     <h4>Job</h4><div class="facts"><div><span>Status</span>${STATUS[j.status]}</div><div><span>Simulated day</span>${j.sim_day}</div><div><span>Steps done</span>${j.steps.filter(s=>s.status==="done").length}/${j.steps.length}</div><div><span>Waiting on you</span>${j.pending_approvals.length+j.open_conflicts.length}</div></div>
-    <div style="margin-top:16px"><a class="btn" href="#/ledger"><i class="bi bi-journal-text"></i>Full ledger</a></div></aside></div>`;
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/ledger"><i class="bi bi-journal-text"></i>Full ledger</a><button class="btn" onclick="showState('${j.job_id}')"><i class="bi bi-database"></i>Saved state</button></div></aside></div>`;
   const th=$("#thread"); th.scrollTop=th.scrollHeight;
 }
 async function actionCard(aid,a){
   const st=a?a.status:"pending_approval"; const p=a?a.payload:{}; const mail=a?.kind==="send_email"||a?.kind==="send_rfi";
   const pending=st==="pending_approval";
-  const foot=pending?`<span class="muted" style="font-size:12.5px">${a.kind==="save_skill"?"Adds a skill to the registry.":"Irreversible. Waiting for your yes."}</span><button class="btn" style="margin-left:auto" onclick="decide('${aid}',false)">Decline</button><button class="btn redb" onclick="decide('${aid}',true)">Approve</button>`
+  const foot=pending?`<span class="muted" style="font-size:12.5px">${a.kind==="save_skill"?"Adds a skill to the registry.":"Irreversible. Waiting for your yes."}${a.escalated_to?`<span class="esc"><i class="bi bi-arrow-up-right"></i>Escalated to ${esc(a.escalated_to)}</span>`:""}</span><button class="btn" style="margin-left:auto" onclick="decide('${aid}',false)">Decline</button><button class="btn redb" onclick="decide('${aid}',true)">Approve</button>`
      :`<span class="resolved">${st==="executed"?"✓ Approved and done":st==="superseded"?"Replaced by a newer order":"Declined, nothing sent"}</span>`;
   if(a?.kind==="save_skill") return `<div class="txt">That worked. May I save it as a skill, so next time I can do this directly?</div>
    <div class="mcard ${pending?"red":""}"><div class="hd"><i class="bi bi-stars"></i>${esc(p.title)}</div><div class="bd"><div class="muted" style="font-size:12.5px">${esc(p.description)}</div>
@@ -442,7 +496,7 @@ async function actionCard(aid,a){
    <div class="mcard ${pending?"red":""}"><div class="hd"><i class="bi ${mail?"bi-envelope":"bi-receipt"}"></i>${mail?esc(p.subject||""):`PO to ${esc(p.vendor||"")} · ${money(p.amount_usd||0)}`}</div>
    <div class="bd">${mail?`<div class="muted" style="font-size:12.5px">To ${esc(p.to)}</div><div class="mail">${esc(p.body)}</div>`:`<div class="kv"><div><div class="k">Vendor</div><div class="v">${esc(p.vendor)}</div></div><div><div class="k">Amount</div><div class="v">${money(p.amount_usd||0)}</div></div><div><div class="k">Based on</div><div class="v">${esc(p.source)}</div></div></div>`}</div>
    <div class="ft">${pending?`<span class="muted" style="font-size:12.5px">Irreversible. Waiting for your yes.</span><button class="btn" style="margin-left:auto" onclick="decide('${aid}',false)">Decline</button><button class="btn redb" onclick="decide('${aid}',true)">Approve</button>`
-     :`<span class="resolved">${st==="executed"?"✓ Approved and done":"Declined, nothing sent"}</span>`}</div></div>`;
+     :`<span class="resolved">${st==="executed"?"✓ Approved and done":st==="superseded"?"Withdrawn: replaced by newer information":"Declined, nothing sent"}</span>`}</div></div>`;
 }
 
 /* APPROVALS */
@@ -463,7 +517,8 @@ async function approvals(){
 async function report(){
   const r=await api("/api/report");
   const col=(t,it,c="")=>`<div class="${c}"><div class="caps ${c?"red":""}">${t}</div><ul>${it.length?it.map(x=>`<li>${esc(x)}</li>`).join(""):`<li class="muted">Nothing</li>`}</ul></div>`;
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Morning report</h1><p>Day ${S.day} · ${$("#date").textContent}. Done, blockers, next 24 hours and learnings for every job.</p></div></div>
+  window._rep=r;
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Morning report</h1><p>Day ${S.day} · ${$("#date").textContent}. Done, blockers, next 24 hours and learnings for every job.</p></div><button class="btn ink" style="margin-left:auto" id="readBtn" onclick="readReport()"><i class="bi bi-volume-up"></i>Read aloud</button></div>
   ${r.jobs.map(j=>`<div class="card" style="margin-bottom:16px"><div class="list-h" style="cursor:pointer" onclick="nav('#/job/${j.job_id}')"><h3 style="flex:1;min-width:0">${esc(j.job)}</h3>${badge(j.status)}</div>
    <div class="rep">${col("Done",j.done)}${col("Blockers",j.blockers,j.blockers.length?"blk":"")}${col("Next 24 hours",j.next_24h)}${col("Learnings",j.learnings)}</div></div>`).join("")||`<div class="card empty">No jobs yet.</div>`}</div>`;
 }
@@ -480,10 +535,10 @@ async function ledger(){
 /* SKILLS */
 async function skills(){
   const sk=await api("/api/skills");
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Skills</h1><p>The specialists Procura can call. Each one is a config file in <span class="mono">skills/</span>, so a new kind of job means a new skill, not a new agent.</p></div></div>
-  <div class="grid3">${sk.map(s=>`<div class="card skill"><div style="display:flex;gap:6px"><span class="tag ${s.action_class==="irreversible"?"r":""}">${s.action_class==="irreversible"?"Needs approval":"Read only"}</span>${s.mock?`<span class="tag">Mock</span>`:""}${s.recipe?`<span class="tag r">Learned</span>`:""}</div>
-   <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><div class="muted" style="font-size:12px;margin-top:12px"><b style="color:var(--ink2)">Returns:</b> ${esc(s.outputs)}</div>${s.recipe?`<ol class="work" style="margin-top:10px">${s.recipe.map(x=>`<li style="font-size:12.5px">${esc(x.op)}${x.table?" · "+esc(x.table):""}${x.on?" on "+esc(x.on):""}</li>`).join("")}</ol><div class="muted" style="font-size:12px">Learned from <a href="#/job/${s.learned_from}" style="border-bottom:1px dotted">${esc(s.learned_from)}</a></div>`:""}<div class="mono muted" style="font-size:11px;margin-top:8px">${esc(s.name)}</div></div>`).join("")}
-   <div class="card skill" style="border-style:dashed;background:transparent"><span class="tag">Add your own</span><h3>New skill</h3><p>Drop a YAML file describing what it does, its inputs and outputs into <span class="mono">skills/</span>, plus a short function. The planner picks it up on the next job.</p></div></div></div>`;
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Skills</h1><p>The specialists Procura can call. Each one is a config file in <span class="mono">skills/</span>, so a new kind of job means a new skill, not a new agent.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/skills/new')"><i class="bi bi-plus-lg"></i>Create a skill</button></div>
+  <div class="grid3">${sk.map(s=>`<div class="card skill"><div style="display:flex;gap:6px"><span class="tag ${s.action_class==="irreversible"?"r":""}">${s.action_class==="irreversible"?"Needs approval":"Read only"}</span>${s.mock?`<span class="tag">Mock</span>`:""}${s.created_by?`<span class="tag r">Created by you</span>`:s.recipe?`<span class="tag r">Learned</span>`:""}</div>
+   <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><div class="muted" style="font-size:12px;margin-top:12px"><b style="color:var(--ink2)">Returns:</b> ${esc(s.outputs)}</div>${s.recipe?`<ol class="work" style="margin-top:10px">${s.recipe.map(x=>`<li style="font-size:12.5px">${esc(x.op)}${x.table?" · "+esc(x.table):""}${x.on?" on "+esc(x.on):""}</li>`).join("")}</ol>${s.learned_from?`<div class="muted" style="font-size:12px">Learned from <a href="#/job/${s.learned_from}" style="border-bottom:1px dotted">${esc(s.learned_from)}</a></div>`:""}`:""}<div class="mono muted" style="font-size:11px;margin-top:8px">${esc(s.name)}</div></div>`).join("")}
+   <div class="card skill" style="border-style:dashed;background:transparent;cursor:pointer" onclick="nav('#/skills/new')"><span class="tag">Add your own</span><h3>Create a skill</h3><p>Describe it in plain English or build it from safe steps, test it on the project's real data, and save it. No code.</p></div></div></div>`;
 }
 
 /* DOCUMENTS */
@@ -504,6 +559,94 @@ async function runWhatIf(jid){
    ${r.vendors.map(v=>`<div class="row"><span>${esc(v.vendor.replace(" (sample)",""))}</span><span class="${v.changed?"chg":"muted"}">${esc(v.after)}</span></div>`).join("")}
    <div class="muted" style="font-size:11.5px;margin-top:8px">${esc(r.note)}</div></div>`;
 }
+async function showState(jid){ const st=await api(`/api/jobs/${jid}/state`);
+  const m=document.createElement("div"); m.className="modal-bg"; m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML=`<div class="modal-box"><div style="padding:16px 20px;display:flex;align-items:center;gap:10px"><div><div class="caps">Saved state · ${jid}</div><div class="serif" style="font-size:24px">Everything I need to pick up after a restart</div></div>
+    <a class="btn" style="margin-left:auto" href="/api/jobs/${jid}/state?download=1"><i class="bi bi-download"></i>Download</a><button class="btn" onclick="this.closest('.modal-bg').remove()"><i class="bi bi-x-lg"></i></button></div>
+    <pre>${esc(JSON.stringify(st,null,2))}</pre><div style="padding:12px 20px" class="muted">${esc(st.resume)}</div></div>`;
+  document.body.appendChild(m); }
+
+/* RULES */
+async function rules(){
+  const P=await api("/api/policies"); const L=(await api("/api/ledger")).filter(l=>l.kind==="auto_approved"||l.kind==="rule_changed").reverse().slice(0,8);
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Approval rules</h1><p>Decide what Procura may do on its own. Everything starts at “Ask me”. Every automatic action is logged with the rule that allowed it.</p></div></div>
+  <div class="card">${P.map(r=>`<div class="rule"><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(r.label)} ${r.locked?`<i class="bi bi-lock-fill muted" style="font-size:12px"></i>`:""}</div><div class="muted" style="font-size:13px">${esc(r.help)}</div></div>
+    <div class="seg"><button class="${r.mode==="ask"?"on":""}" onclick="setRule('${r.kind}','ask')">Ask me</button><button class="${r.mode==="auto"?"on":""}" ${r.modes.includes("auto")?"":"disabled title='Purchase orders always need a person'"} onclick="setRule('${r.kind}','auto')">Automatic</button></div></div>`).join("")}</div>
+  <div class="caps" style="margin:28px 0 10px">Recent rule activity</div><div class="card">${L.map(l=>{const d=JSON.parse(l.detail||"{}");return `<div class="li" style="cursor:default"><div class="ic"><i class="bi ${l.kind==="auto_approved"?"bi-lightning":"bi-sliders"}"></i></div><div><div class="t">${l.kind==="auto_approved"?`Done automatically: ${esc(d.rule||(AK[d.kind]||[,d.kind])[1])}`:`Rule changed: ${esc(d.label)} → ${d.mode==="auto"?"Automatic":"Ask me"}`}</div><div class="s">${l.job_id?`<a href="#/job/${l.job_id}">${l.job_id}</a> · `:""}${l.at.slice(11,19)}</div></div></div>`}).join("")||`<div class="empty">No automatic actions yet.</div>`}</div></div>`;
+}
+async function setRule(k,m){ try{ await api("/api/policies/"+k,{method:"PUT",body:JSON.stringify({mode:m})}); toast(m==="auto"?"Set to automatic. I'll log every time I use it.":"Set to ask me first."); }catch(e){ toast("That one always needs a person."); } rules(); }
+
+/* SKILL BUILDER */
+let B={steps:[],tables:[]};
+const OPDEF={load:["table"],window:["table","col","days"],filter:["table","col","cmp","value"],join:["left","right","left_on","right_on","as"],
+  compare:["table","left","cmp","right"],time_overlap:["table","point","start","end","as"],count:["table","by"],select:["table","cols"]};
+const OPNAME={load:"Read a table",window:"Keep next N days",filter:"Keep rows where",join:"Match two tables",compare:"Compare two columns",time_overlap:"Times overlap",count:"Count by",select:"Show columns"};
+const CMPS=[["eq","is"],["ne","is not"],["contains","contains"],["gt","more than"],["lt","less than"],["before","before"],["after","after"]];
+async function builder(){
+  B.tables=await api("/api/tables"); if(!B.steps.length) B.steps=[{op:"load",table:B.tables[0]?.name}];
+  $("#main").innerHTML=`<div class="page fadein" style="max-width:1180px"><div class="ph"><div><a class="muted" href="#/skills" style="font-size:13px">← Skills</a><h1 style="margin-top:6px">Create a skill</h1><p>Teach Procura a new kind of job. Describe it, check the steps, test it on real data, then save. No code.</p></div></div>
+  <div class="bld"><div>
+   <div class="caps" style="margin-bottom:8px">1 · Describe it</div>
+   <div class="composer" style="padding:10px 12px 8px"><textarea id="bText" rows="2" placeholder="e.g. Which purchase orders arrive after their activity starts?"></textarea>
+    <div class="bar"><span class="muted" style="font-size:12px">I'll draft the steps from your words.</span><button class="mic" style="margin-left:auto" onclick="dictate('bText',this)"><i class="bi bi-mic"></i></button><button class="btn ink" onclick="draftSkill()"><i class="bi bi-magic"></i>Draft steps</button></div></div>
+   <div id="bNote" class="muted" style="font-size:12.5px;margin:8px 2px"></div>
+   <div class="caps" style="margin:22px 0 8px">2 · Steps</div><div id="bSteps"></div>
+   <div style="display:flex;gap:8px;align-items:center"><select id="bAdd" class="binput">${Object.keys(OPDEF).map(o=>`<option value="${o}">${OPNAME[o]}</option>`).join("")}</select><button class="btn" onclick="addStep()"><i class="bi bi-plus"></i>Add step</button>
+     <button class="btn ink" style="margin-left:auto" onclick="testSkill()"><i class="bi bi-play-fill"></i>Test it</button></div>
+   <div class="caps" style="margin:22px 0 8px">3 · Results</div><div id="bRes" class="card"><div class="empty">Press “Test it” to run the steps on the project's data.</div></div>
+   <div class="caps" style="margin:22px 0 8px">4 · Save</div>
+   <div class="card" style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+     <label class="fl"><span>Title</span><input id="bTitle" class="binput" placeholder="POs arriving after their activity starts"></label>
+     <label class="fl"><span>Trigger words (comma separated)</span><input id="bKeys" class="binput" placeholder="purchase, orders, late, activity"></label>
+     <div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button class="btn redb" onclick="saveSkill()"><i class="bi bi-check2"></i>Save skill</button></div></div>
+  </div><aside class="card" style="padding:16px;position:sticky;top:20px"><div class="caps">Project tables</div><div class="tref">${B.tables.map(t=>`<div class="t">${esc(t.name)} <span class="muted" style="font-weight:400">· ${t.rows} rows</span></div><div class="c">${t.columns.map(esc).join(", ")}</div>`).join("")}</div>
+   <div class="muted" style="font-size:12px;margin-top:14px">After a match, columns are named <span class="mono">table.column</span>.</div></aside></div></div>
+   <datalist id="bCols">${[...new Set(B.tables.flatMap(t=>t.columns.concat(t.columns.map(c=>t.name+"."+c))))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+   <datalist id="bNames">${B.tables.map(t=>`<option value="${t.name}">`).join("")}<option value="matched"></datalist>`;
+  drawSteps();
+}
+function field(i,k,v){ const id=`f${i}_${k}`;
+  if(k==="cmp") return `<label class="fl"><span>how</span><select onchange="B.steps[${i}].cmp=this.value">${CMPS.map(([c,w])=>`<option value="${c}" ${v===c?"selected":""}>${w}</option>`).join("")}</select></label>`;
+  if(k==="table"&&B.steps[i].op==="load") return `<label class="fl"><span>table</span><select onchange="B.steps[${i}].table=this.value">${B.tables.map(t=>`<option ${v===t.name?"selected":""}>${t.name}</option>`).join("")}</select></label>`;
+  const list=["table","left","right","as"].includes(k)?"bNames":"bCols";
+  return `<label class="fl"><span>${k.replace("_"," ")}</span><input list="${list}" value="${esc(Array.isArray(v)?v.join(","):v??"")}" oninput="B.steps[${i}]['${k}']=${k==="cols"?"this.value.split(',').map(x=>x.trim())":k==="days"?"+this.value":"this.value"}"></label>`;}
+function drawSteps(){ $("#bSteps").innerHTML=B.steps.map((st,i)=>`<div class="bstep"><div class="no">${i+1}</div><div class="fields"><label class="fl"><span>step</span><select class="op" onchange="B.steps[${i}]={op:this.value};drawSteps()">${Object.keys(OPDEF).map(o=>`<option value="${o}" ${o===st.op?"selected":""}>${OPNAME[o]}</option>`).join("")}</select></label>${OPDEF[st.op].map(k=>field(i,k,st[k])).join("")}</div><button class="rm" title="Remove" onclick="B.steps.splice(${i},1);drawSteps()"><i class="bi bi-x-lg"></i></button></div>`).join("")||`<div class="muted" style="margin-bottom:10px">No steps yet.</div>`; }
+function addStep(){ const o=$("#bAdd").value; const st={op:o}; if(o==="filter"||o==="compare") st.cmp="eq"; if(o==="window") st.days=7; B.steps.push(st); drawSteps(); }
+async function draftSkill(){ const t=$("#bText").value.trim(); if(!t) return; const r=await post("/api/skills/draft",{text:t});
+  if(!r.recipe){ $("#bNote").textContent=r.note; return; } B.steps=r.recipe; drawSteps(); $("#bNote").innerHTML=`<i class="bi bi-check2"></i> Drafted ${r.recipe.length} steps. Check them, then test.`;
+  if(!$("#bTitle").value) $("#bTitle").value=t.replace(/\?$/,""); if(!$("#bKeys").value) $("#bKeys").value=[...new Set(t.toLowerCase().match(/[a-z]{4,}/g)||[])].filter(w=>!["which","what","their","there","where","with","from","show","after","before"].includes(w)).slice(0,6).join(", "); }
+async function testSkill(){ const r=await post("/api/skills/preview",{recipe:B.steps});
+  if(!r.ok){ $("#bRes").innerHTML=`<div style="padding:14px 18px" class="x">${r.errors.map(esc).join("<br>")}</div>`; return; }
+  const cols=r.rows.length?Object.keys(r.rows[0]).filter(k=>k!=="_src"):[];
+  $("#bRes").innerHTML=`<div class="list-h"><h3 style="white-space:nowrap">${r.count} result${r.count===1?"":"s"}</h3><span class="muted" style="margin-left:auto;font-size:12px">${r.steps.map(esc).join(" → ")}</span></div>
+   ${r.count?`<div style="overflow-x:auto"><table class="tbl"><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Source</th></tr>${r.rows.map(x=>`<tr>${cols.map(c=>`<td>${esc(x[c])}</td>`).join("")}<td>${x._src.slice(0,3).map(s=>`<span class="src">${esc(s.ref)}, ${esc(s.row)}</span>`).join("")}</td></tr>`).join("")}</table></div>`:`<div class="empty">No rows match. That can be the right answer.</div>`}`; }
+async function saveSkill(){ const title=$("#bTitle").value.trim(); if(!title){ toast("Give it a title"); return; }
+  try{ const r=await post("/api/skills",{name:title,title,description:"Created in the Skill Builder",keywords:$("#bKeys").value.split(",").map(x=>x.trim()).filter(Boolean),recipe:B.steps});
+    B.steps=[]; toast(`Saved “${r.title}”. Ask a matching question and I'll use it.`); nav("#/skills"); }
+  catch(e){ toast("Couldn't save: "+String(e.message).slice(0,120)); } }
+
+/* VOICE */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let REC=null;
+function listen(onText,onEnd,btn){ if(!SR){ toast("Voice needs Chrome or Edge"); return null; }
+  const r=new SR(); r.lang="en-IN"; r.interimResults=true; r.continuous=false;
+  r.onresult=e=>onText([...e.results].map(x=>x[0].transcript).join(" "),e.results[e.results.length-1].isFinal);
+  r.onend=()=>{ btn?.classList.remove("on"); REC=null; onEnd&&onEnd(); }; r.onerror=()=>{ btn?.classList.remove("on"); };
+  btn?.classList.add("on"); r.start(); REC=r; return r; }
+function dictate(id,btn){ if(REC){ REC.stop(); return; } const el=$("#"+id); const base=el.value?el.value+" ":"";
+  listen((t)=>{ el.value=base+t; },()=>el.focus(),btn); }
+function say(text,onend){ if(!window.speechSynthesis){ toast("Speech isn't available in this browser"); return; } speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.rate=1.02; u.lang="en-GB"; if(onend) u.onend=onend; speechSynthesis.speak(u); }
+function voiceApprove(jid,btn){ const p=S.pending.filter(a=>a.job_id===jid); if(!p.length) return;
+  const a=p[0]; const what=a.kind==="issue_purchase_order"?`the purchase order to ${a.payload.vendor} for ${money(a.payload.amount_usd)}`:(a.payload.subject||a.payload.title);
+  say(`Approve ${what}? Say approve or decline.`,()=>listen(async(t,final)=>{ if(!final) return; const w=t.toLowerCase();
+    if(/\b(approve|yes|go ahead|okay|ok|send it)\b/.test(w)){ await post(`/api/actions/${a.id}`,{approve:true}); say("Approved. Done exactly once."); render(); }
+    else if(/\b(decline|no|reject|cancel|stop)\b/.test(w)){ await post(`/api/actions/${a.id}`,{approve:false}); say("Declined. Nothing was sent."); render(); }
+    else say("Sorry, I heard "+t+". Nothing changed."); },null,btn)); }
+function readReport(){ const r=window._rep; if(!r) return; if(speechSynthesis.speaking){ speechSynthesis.cancel(); $("#readBtn").innerHTML='<i class="bi bi-volume-up"></i>Read aloud'; return; }
+  const parts=[`Good morning. Here is day ${S.day}.`]; for(const j of r.jobs){ parts.push(`Job: ${j.job}.`);
+    if(j.done.length) parts.push(`Done: ${j.done.slice(-3).join(". ")}.`); parts.push(j.blockers.length?`Blockers: ${j.blockers.join(". ")}.`:"No blockers."); if(j.next_24h.length) parts.push(`Next: ${j.next_24h.join(". ")}.`); }
+  $("#readBtn").innerHTML='<i class="bi bi-stop-fill"></i>Stop'; say(parts.join(" ").replace(/\$/g," dollars "),()=>{ const b=$("#readBtn"); if(b) b.innerHTML='<i class="bi bi-volume-up"></i>Read aloud'; }); }
+
 async function confirmJob(id){ await post(`/api/jobs/${id}/confirm`); toast("Started"); render(); }
 async function decide(id,ok){ await post(`/api/actions/${id}`,{approve:ok}); toast(ok?"Approved. Done exactly once.":"Declined. Nothing was sent."); render(); }
 async function act(w){ if(w==="reset"&&!confirm("Start the demo from scratch?")) return; const r=await post("/api/"+w);

@@ -1,0 +1,7 @@
+id,item,vendor,activity,delivery_date,amount_usd,status
+PO-1038,Chillers CH-1/CH-2,Coolco (sample),A-110,2026-12-04,612000,confirmed
+PO-1039,CRAH units Hall A,AirFlow (sample),A-120,2027-01-05,288000,confirmed
+PO-1040,UPS-1,PowerUp (sample),A-140,2026-12-17,455000,confirmed
+PO-1041,Generator GEN-1,GenWorks (sample),A-150,2027-01-25,930000,confirmed
+PO-1042,Busway Hall A,BusLine (sample),A-160,2027-01-28,174000,at risk
+PO-1043,Fire alarm panels,SafeAlarm (sample),A-190,2026-12-03,96000,confirmed

@@ -108,3 +108,22 @@ def test_unseen_job_is_solved_by_composition_and_learned(tmp_path):
 def test_truly_unknown_job_still_says_so(e):
     j = e.start_job("Write a toast for the topping-out ceremony")
     assert j["steps"][0]["skill"] == "_missing_skill"
+
+
+def test_user_built_skill_is_saved_and_used_by_planner(tmp_path):
+    import shutil
+    skills = tmp_path / "skills"; shutil.copytree(ROOT / "skills", skills)
+    e = Engine(ROOT / "data" / "project_alpha", skills, tmp_path / "b.db")
+    recipe = [{"op": "load", "table": "pos"}, {"op": "load", "table": "schedule"},
+              {"op": "join", "left": "pos", "right": "schedule", "left_on": "activity", "right_on": "id", "as": "m"},
+              {"op": "compare", "table": "m", "left": "pos.delivery_date", "cmp": "after", "right": "schedule.start"}]
+    e.save_skill({"name": "Late POs", "title": "POs arriving after their activity starts", "recipe": recipe,
+                  "keywords": ["purchase", "orders", "late", "activity"]}, created_by="pm")
+    j = e.confirm_brief(e.start_job("Which purchase orders arrive late for their activity?")["job_id"])
+    comp = [s for s in e.store.steps(j["job_id"]) if s["skill"] == "_compose"][0]["result"]
+    assert comp["data"]["count"] == 3
+
+
+def test_broken_recipe_is_refused(e):
+    with pytest.raises(ValueError):
+        e.save_skill({"name": "x", "title": "x", "recipe": [{"op": "load", "table": "nope"}]})

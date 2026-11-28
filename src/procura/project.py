@@ -30,7 +30,9 @@ class Project:
         files = self.package(package).get("bid_files")
         if files:  # real documents: read the PDFs (cached, verified against each page)
             from .extract import extract_bid
-            bids = [{**extract_bid(self.root / f, self.root / "extracted"), "package": package} for f in files]
+            missing = {k for k, v in self.overlays.get("document", {}).items() if v.get("status") == "missing"}
+            bids = [{**extract_bid(self.root / f, self.root / "extracted"), "package": package}
+                    for f in files if Path(f).name not in missing]
             return [self._amend(b) for b in bids]
         out = []
         for p in sorted((self.root / "bids").glob("*.json")):
@@ -67,11 +69,17 @@ class Project:
             return extract_spec(self.root / f, self.root / "extracted")
         return self._json(self.package(package)["spec"])
 
+    def missing_documents(self, package: str) -> list[str]:
+        missing = {k for k, v in self.overlays.get("document", {}).items() if v.get("status") == "missing"}
+        return [Path(f).name for f in self.package(package).get("bid_files", []) if Path(f).name in missing]
+
     def allowances(self) -> dict:
         return self.meta.get("allowances", {})
 
     def submittals(self) -> list[dict]:
         """The submittal log as it stands now: the file plus every update Procura has recorded."""
+        if not self.has("submittals.csv"):
+            return []
         ov = self.overlays.get("submittal", {})
         return [{**r, **ov.get(r["id"], {})} for r in self._csv("submittals.csv")]
 
@@ -79,7 +87,7 @@ class Project:
         return self._csv("schedule.csv")
 
     def mailbox(self) -> list[dict]:
-        return self._json("mailbox.json")
+        return self._json("mailbox.json") if self.has("mailbox.json") else []
 
     def events_script(self) -> list[dict]:
         p = self.root / "events.json"

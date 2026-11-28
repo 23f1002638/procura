@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Callable
 
 from ..models import EvidenceState as ES, Finding, Result, Source
@@ -50,6 +51,9 @@ def bid_compare(ctx: Ctx, inputs: dict) -> Result:
     budget = ctx.project.package(pkg).get("budget_usd")
     allowances = ctx.project.allowances()
     rows, findings = [], []
+    for f in ctx.project.missing_documents(pkg):
+        findings.append(Finding(text=f"{f} is missing or unreadable, so that vendor is left out until it arrives",
+                                state=ES.MISSING, severity="high", sources=[Source(type="document", ref=f)]))
     for b in bids:
         findings += _extraction_findings(b)
         base = sum(l["qty"] * l["unit_usd"] for l in b["lines"])
@@ -185,15 +189,74 @@ def schedule_check(ctx: Ctx, inputs: dict) -> Result:
     return Result(step="schedule_check", confidence=0.9, findings=findings, data=data)
 
 
+# ------------------------------------------------------------ gather_context
+def gather_context(ctx: Ctx, inputs: dict) -> Result:
+    """Pulls together what the job needs from the mailbox, documents and logs, and lists what's missing."""
+    kind, pkg = inputs.get("kind"), inputs.get("package")
+    terms, findings, missing = set(), [], []
+    have = []
+    if kind == "procure_package":
+        terms |= {pkg or "", "switchgear", "quote", "proposal"}
+        p = ctx.project.package(pkg)
+        for f in p.get("bid_files", []):
+            ok = (ctx.project.root / f).exists() and Path(f).name not in ctx.project.missing_documents(pkg)
+            (have if ok else missing).append(f"Quote {Path(f).name}" + ("" if ok else " is missing or unreadable"))
+        if p.get("spec_file") and (ctx.project.root / p["spec_file"]).exists():
+            have.append(f"Spec {Path(p['spec_file']).name}")
+        else:
+            missing.append("No spec section for this package")
+        if len(p.get("bid_files", [])) < 2:
+            missing.append("Fewer than two quotes: nothing to compare against")
+        for k, label in (("budget_usd", "budget"), ("required_on_site", "required-on-site date")):
+            (have if p.get(k) else missing).append(f"{label.capitalize()}: {p[k]}" if p.get(k) else f"No {label} given")
+        for b in ctx.project.bids(pkg):
+            terms.add(b["vendor"].split(" (")[0].lower())
+            terms.add(b["file"].lower().replace("_quote.pdf", "").replace("vendor", "vendor"))
+    elif kind == "chase_submittals":
+        days = int(inputs.get("days_late", 7))
+        late = [s for s in ctx.project.submittals() if s["status"] != "received"
+                and (ctx.today - date.fromisoformat(s["due_date"])).days >= days]
+        have.append(f"Submittal log: {len(late)} submittals {days}+ days late")
+        sched = {a["id"] for a in ctx.project.schedule()}
+        for s in late:
+            terms |= {s["id"].lower(), s["item"].split()[0].lower(), s["vendor_email"].lower()}
+            if not s["vendor_email"]:
+                missing.append(f"{s['id']} ({s['item']}) has no vendor email, so I can't chase it")
+            if s["schedule_activity"] not in sched:
+                missing.append(f"{s['id']} points to activity {s['schedule_activity']}, which isn't in the schedule")
+    terms = {t for t in terms if t and len(t) > 2}
+    import re as _re
+    pats = [_re.compile(r"(?<![a-z0-9])" + _re.escape(t) + r"(?![a-z0-9])") for t in terms]
+    mails = [m for m in ctx.project.mailbox()
+             if any(p_.search((m["subject"] + " " + m["body"] + " " + m["from"]).lower()) for p_ in pats)]
+    for m in mails:
+        findings.append(Finding(text=f"Email {m['id']} ({m['date']}) from {m['from']}: {m['subject']}",
+                                sources=[Source(type="email", ref=f"mailbox {m['id']}", quote=m["body"][:160])]))
+    for h in have:
+        findings.append(Finding(text=f"Have: {h}", sources=[Source(type="project", ref="project files")]))
+    for x in missing:
+        findings.append(Finding(text=f"Missing: {x}", state=ES.MISSING, severity="medium",
+                                sources=[Source(type="project", ref="project files")]))
+    critical = kind == "procure_package" and not ctx.project.bids(pkg)
+    return Result(step="gather_context", status="needs_human" if critical else "ok", confidence=0.9,
+                  needs_human=critical, findings=findings,
+                  data={"emails": [m["id"] for m in mails], "have": have, "missing": missing},
+                  next_action=("Upload at least one quote" if critical else
+                               ("Tell me about: " + "; ".join(missing)) if missing else None))
+
+
 # ------------------------------------------------------------ followup_writer
 def followup_writer(ctx: Ctx, inputs: dict) -> Result:
     days_late = int(inputs.get("days_late", 7))
-    drafts = []
+    drafts, no_contact = [], []
     for s in ctx.project.submittals():
         if s["status"] != "open":
             continue
         late = (ctx.today - date.fromisoformat(s["due_date"])).days
         if late < days_late:
+            continue
+        if not s["vendor_email"]:
+            no_contact.append(s)
             continue
         drafts.append({
             "idem_key": f"chase:{s['id']}:{s['due_date']}",
@@ -205,7 +268,10 @@ def followup_writer(ctx: Ctx, inputs: dict) -> Result:
         })
     return Result(step="followup_writer", confidence=0.9,
                   findings=[Finding(text=f"Drafted {len(drafts)} chase emails",
-                                    sources=[Source(type="submittal_log", ref="submittals.csv")])],
+                                    sources=[Source(type="submittal_log", ref="submittals.csv")])] +
+                           [Finding(text=f"{s['id']} ({s['item']}) is {(ctx.today - date.fromisoformat(s['due_date'])).days} days late "
+                                         "but has no vendor email. Who should I contact?", state=ES.MISSING, severity="high",
+                                    sources=[Source(type="submittal_log", ref="submittals.csv", row=s["id"])]) for s in no_contact],
                   data={"drafts": drafts},
                   next_action="Approve the chase emails" if drafts else None)
 
@@ -225,6 +291,7 @@ def lead_time(ctx: Ctx, inputs: dict) -> Result:
 
 
 SPECIALISTS: dict[str, Callable[[Ctx, dict], Result]] = {
+    "gather_context": gather_context,
     "bid_compare": bid_compare,
     "spec_compliance": spec_compliance,
     "schedule_check": schedule_check,

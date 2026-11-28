@@ -1,0 +1,7 @@
+name: gather_context
+title: Gather context
+description: Searches the mailbox, documents and logs for everything a job needs, cites what it found, and lists what's missing (no spec, unreadable quote, no vendor contact, no budget).
+keywords: [context, gather, find, missing, what do we have, emails, documents]
+inputs: {kind: "job kind", package: "package name, for procurement jobs"}
+outputs: "relevant emails and documents with sources, plus a list of gaps"
+action_class: read

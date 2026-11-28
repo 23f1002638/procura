@@ -77,6 +77,12 @@ def decision_history(job_id: str) -> list[dict]:
 
 
 @server.tool()
+def job_state(job_id: str) -> dict:
+    """The job's saved state: plan versions, step status, actions with idempotency keys, decisions, records, rules."""
+    return engine.state(job_id)
+
+
+@server.tool()
 def job_ledger(job_id: str) -> list[dict]:
     """Every step, specialist call, approval and action for a job, in order."""
     return engine.store.ledger(job_id)

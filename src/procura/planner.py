@@ -37,6 +37,8 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
         d = _days_late(t)
         brief.update(kind="chase_submittals", days_late=d)
         return brief, [
+            {"skill": "gather_context", "goal": "Pull together the log, schedule and related emails; list what's missing",
+             "inputs": {"kind": "chase_submittals", "days_late": d}},
             {"skill": "followup_writer", "goal": f"Draft chase emails for submittals {d}+ days late", "inputs": {"days_late": d}},
             {"skill": "schedule_check", "goal": "Find which late submittals put the schedule at risk",
              "inputs": {"mode": "submittals", "days_late": d}},
@@ -47,6 +49,8 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
         pkg = _package(t)
         brief.update(kind="procure_package", package=pkg)
         return brief, [
+            {"skill": "gather_context", "goal": "Pull together quotes, spec, budget and related emails; list what's missing",
+             "inputs": {"kind": "procure_package", "package": pkg}},
             {"skill": "bid_compare", "goal": "Level the bids and price in exclusions", "inputs": {"package": pkg}},
             {"skill": "spec_compliance", "goal": "Check every mandatory requirement per vendor", "inputs": {"package": pkg}},
             {"skill": "schedule_check", "goal": "Check each bid's delivery against required-on-site", "inputs": {"mode": "bids", "package": pkg}},

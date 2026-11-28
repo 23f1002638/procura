@@ -40,6 +40,6 @@ In the hard tier the offline rules cannot read some vendor-specific labels. They
 
 ## Speed and cost
 
-- Time per job: median **0.14 s** (standard), **0.15 s** (hard)
+- Time per job: median **0.21 s** (standard), **0.25 s** (hard)
 - LLM calls per job: **0.0**, cost per job: **$0.0000**
 

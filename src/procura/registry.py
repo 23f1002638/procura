@@ -22,6 +22,7 @@ class Skill(BaseModel):
     mock: bool = False
     recipe: list[dict] | None = None      # learned skills: a saved recipe of safe building blocks
     learned_from: str | None = None
+    created_by: str | None = None
 
 
 class Registry:

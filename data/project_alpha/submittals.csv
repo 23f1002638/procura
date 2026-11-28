@@ -5,3 +5,4 @@ SUB-03,Generator GEN-1 shop drawings,GenWorks (sample),eng@genworks-sample.test,
 SUB-04,Busway product data,BusLine (sample),pm@busline-sample.test,2026-11-25,open,A-160
 SUB-05,CRAH units product data,AirFlow (sample),sales@airflow-sample.test,2026-11-10,received,A-120
 SUB-06,Fire alarm shop drawings,SafeAlarm (sample),docs@safealarm-sample.test,2026-11-05,open,A-190
+SUB-07,Lighting control panels product data,Brightline (sample),,2026-11-08,open,A-200

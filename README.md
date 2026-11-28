@@ -54,6 +54,7 @@ Example client config:
 | `daily_report` | Done, blockers, next 24 hours, learnings |
 | `what_if` | Simulate a deadline/budget/vendor change; read-only |
 | `decision_history` | Every version of the recommendation and what caused it |
+| `job_state` | The job's full saved state, as used to resume after a restart |
 | `job_ledger` | Every step, specialist call, approval and action |
 
 ## What makes Procura different
@@ -70,6 +71,26 @@ Example client config:
    schedule?") Procura combines safe building blocks (load, window, join, time overlap, select) over the project's
    tables, shows its working, cites the exact rows, and offers to save the recipe as a new skill. Recipes are data,
    never generated code. Truly out-of-scope jobs still get an honest "no skill for this".
+
+5. **Skill Builder.** Anyone can teach Procura a new kind of job without code: describe it in plain English, check
+   the drafted steps (or build them from dropdowns), test them on the project's real tables with row-level sources,
+   and save. The planner uses the new skill for matching jobs from then on.
+6. **Approval rules.** The PM decides what Procura may do alone (chase emails, vendor questions, saving skills).
+   Everything starts at "ask me"; every automatic action is logged with the rule that allowed it. Purchase orders are
+   locked to "ask" in the engine itself: they commit money and cannot be undone.
+7. **Voice.** Speak a job into any message box, approve or decline by voice ("approve"), and have the morning report
+   read aloud. Uses the browser's built-in speech (Chrome/Edge), so it needs no extra service or key.
+
+8. **Finds context and says what's missing.** Every job starts by searching the mailbox, documents and logs for
+   what's relevant (citing each email) and listing gaps in plain words: an unreadable quote, no spec, no budget,
+   a late submittal with no vendor contact.
+9. **The week the brief describes.** Late replies, slipped dates, a **price change after the quote** (new decision
+   version, or a conflict if already ordered), a **missing document** (vendor left out, resend drafted, withdrawn when
+   the file returns), an **approver on leave** (escalated to a named backup, with reminders), tool failures and restarts.
+10. **Watches the delivery.** Approving the order grows the plan (v2) with a delivery watch that tracks expected vs
+    required-on-site and drafts an expedite request the moment a delay makes it late.
+11. **Saved state you can see.** Each job's full resumable state (plan versions, steps, actions with idempotency keys,
+    decisions, records, rules) opens in the app and downloads as JSON; also the `job_state` MCP tool.
 
 ## Reading documents
 

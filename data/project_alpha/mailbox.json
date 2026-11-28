@@ -1,4 +1,9 @@
 [
  {"id": "M-001", "date": "2026-11-03", "from": "submittals@coolco-sample.test", "subject": "CH-1 shop drawings", "body": "We expect to send the CH-1 drawings next week."},
- {"id": "M-002", "date": "2026-11-12", "from": "sales@airflow-sample.test", "subject": "CRAH product data attached", "body": "Please find the CRAH product data attached."}
+ {"id": "M-002", "date": "2026-11-12", "from": "sales@airflow-sample.test", "subject": "CRAH product data attached", "body": "Please find the CRAH product data attached."},
+ {"id": "M-003", "date": "2026-11-14", "from": "sales@vendorb-sample.test", "subject": "Proposal 5521 - LV switchgear", "body": "Our switchgear price is valid for 30 days from 14 Nov. Lead time 13 weeks ARO."},
+ {"id": "M-004", "date": "2026-11-15", "from": "pm@alpha-sample.test", "subject": "Switchgear budget", "body": "Confirming the switchgear package budget is $400,000 including freight and startup."},
+ {"id": "M-005", "date": "2026-11-16", "from": "docs@safealarm-sample.test", "subject": "Re: fire alarm drawings", "body": "Our drafter is out sick, the fire alarm shop drawings (SUB-06) will be late."},
+ {"id": "M-006", "date": "2026-11-17", "from": "site@alpha-sample.test", "subject": "Lighting control panels", "body": "Who is the vendor contact for the lighting control panel submittal? I can't find it on the log."},
+ {"id": "M-007", "date": "2026-11-18", "from": "sales@vendora-sample.test", "subject": "Quotation Q-A-1187 switchgear", "body": "Attached our switchgear quote. Note SCCR is 50 kA as standard."}
 ]

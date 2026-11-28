@@ -1,54 +1,13 @@
 [
- {
-  "day": 1,
-  "kind": "tool_failure",
-  "payload": {
-   "skill": "schedule_check",
-   "times": 1
-  }
- },
- {
-  "day": 2,
-  "kind": "reply_received",
-  "payload": {
-   "from": "docs@powerup-sample.test",
-   "submittal": "SUB-02",
-   "body": "UPS-1 product data attached, sorry for the delay."
-  }
- },
- {
-  "day": 2,
-  "kind": "rfi_reply",
-  "payload": {
-   "vendor": "Vendor A (sample)",
-   "from": "sales@vendora-sample.test",
-   "body": "Yes, we can supply the same lineup with a 65 kA short-circuit rating for an additional $9,000. Delivery is unchanged."
-  }
- },
- {
-  "day": 3,
-  "kind": "date_slipped",
-  "payload": {
-   "activity": "A-110",
-   "new_start": "2026-12-03",
-   "reason": "Roof ready early"
-  }
- },
- {
-  "day": 3,
-  "kind": "reply_received",
-  "payload": {
-   "from": "submittals@coolco-sample.test",
-   "body": "CH-1 drawings will be with you next week, our engineer is finishing them."
-  }
- },
- {
-  "day": 4,
-  "kind": "reply_received",
-  "payload": {
-   "from": "pm@busline-sample.test",
-   "submittal": "SUB-04",
-   "body": "Busway data coming Friday."
-  }
- }
+ {"day": 1, "kind": "tool_failure", "payload": {"skill": "schedule_check", "times": 1}},
+ {"day": 1, "kind": "document_missing", "payload": {"file": "VendorC_quote.pdf", "body": "the uploaded file is empty (0 KB)"}},
+ {"day": 2, "kind": "reply_received", "payload": {"from": "docs@powerup-sample.test", "submittal": "SUB-02", "body": "UPS-1 product data attached, sorry for the delay."}},
+ {"day": 2, "kind": "rfi_reply", "payload": {"vendor": "Vendor A (sample)", "from": "sales@vendora-sample.test", "body": "Yes, we can supply the same lineup with a 65 kA short-circuit rating for an additional $9,000. Delivery is unchanged."}},
+ {"day": 3, "kind": "date_slipped", "payload": {"activity": "A-110", "new_start": "2026-12-03", "reason": "Roof ready early"}},
+ {"day": 3, "kind": "reply_received", "payload": {"from": "submittals@coolco-sample.test", "body": "CH-1 drawings will be with you next week, our engineer is finishing them."}},
+ {"day": 3, "kind": "approver_leave", "payload": {"who": "PM", "backup": "Deputy PM", "until_day": 5}},
+ {"day": 3, "kind": "document_received", "payload": {"file": "VendorC_quote.pdf"}},
+ {"day": 4, "kind": "reply_received", "payload": {"from": "pm@busline-sample.test", "body": "Busway data coming Friday."}},
+ {"day": 4, "kind": "price_change", "payload": {"vendor": "Vendor A (sample)", "delta_usd": 20000, "body": "Due to a steel surcharge, our price increases by $20,000. All other terms unchanged."}},
+ {"day": 6, "kind": "delivery_update", "payload": {"vendor": "Vendor B (sample)", "delay_weeks": 5, "body": "Factory backlog: your switchgear will ship 5 weeks later than planned."}}
 ]

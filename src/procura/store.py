@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS actions (
     approved_by TEXT,
     created_at TEXT NOT NULL,
     executed_at TEXT,
-    executed_day INTEGER
+    executed_day INTEGER,
+    created_day INTEGER,
+    escalated_to TEXT
 );
 CREATE TABLE IF NOT EXISTS conflicts (
     id TEXT PRIMARY KEY,
@@ -76,6 +78,19 @@ CREATE TABLE IF NOT EXISTS record_updates (
     source TEXT,
     sim_day INTEGER,
     at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plan_versions (
+    job_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    day INTEGER,
+    steps TEXT,
+    reason TEXT,
+    at TEXT NOT NULL,
+    PRIMARY KEY (job_id, version)
+);
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
 );
 CREATE TABLE IF NOT EXISTS decisions (
     id TEXT PRIMARY KEY,
@@ -199,10 +214,12 @@ class Store:
             return existing["id"], False
         aid = new_id("A")
         status = "pending_approval" if action_class == "irreversible" else "approved"
+        job = self.job(jid)
         self.db.execute(
-            "INSERT INTO actions(id, job_id, step_id, idem_key, kind, action_class, payload, status, created_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?)",
-            (aid, jid, step_id, idem_key, kind, action_class, json.dumps(payload), status, now()),
+            "INSERT INTO actions(id, job_id, step_id, idem_key, kind, action_class, payload, status, created_at, created_day)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (aid, jid, step_id, idem_key, kind, action_class, json.dumps(payload), status, now(),
+             job["sim_day"] if job else 0),
         )
         self.db.commit()
         self.log("procura", "action_proposed", {"action_id": aid, "kind": kind, "class": action_class}, jid)
@@ -251,6 +268,39 @@ class Store:
 
     def conflicts(self, jid: str) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM conflicts WHERE job_id=?", (jid,))]
+
+    # ---------- plan versions ----------
+    def snapshot_plan(self, jid: str, reason: str) -> int:
+        steps = [{"seq": s["seq"], "skill": s["skill"], "goal": s["goal"]} for s in self.steps(jid)]
+        prev = self.plan_versions(jid)
+        if prev and prev[-1]["steps"] == steps:
+            return prev[-1]["version"]
+        v = len(prev) + 1
+        self.db.execute("INSERT INTO plan_versions(job_id, version, day, steps, reason, at) VALUES (?,?,?,?,?,?)",
+                        (jid, v, self.job(jid)["sim_day"], json.dumps(steps), reason, now()))
+        self.db.commit()
+        if v > 1:
+            added = [s["goal"] for s in steps if s not in prev[-1]["steps"]]
+            self.log("conductor", "plan_updated", {"version": v, "reason": reason, "added": added}, jid)
+        return v
+
+    def plan_versions(self, jid: str) -> list[dict]:
+        out = []
+        for r in self.db.execute("SELECT * FROM plan_versions WHERE job_id=? ORDER BY version", (jid,)):
+            d = dict(r)
+            d["steps"] = json.loads(d["steps"])
+            out.append(d)
+        return out
+
+    # ---------- settings ----------
+    def get_setting(self, key: str, default=None):
+        r = self.db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return json.loads(r["value"]) if r else default
+
+    def set_setting(self, key: str, value):
+        self.db.execute("INSERT INTO settings(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                        (key, json.dumps(value)))
+        self.db.commit()
 
     # ---------- decisions (versioned) ----------
     def decisions(self, jid: str) -> list[dict]:

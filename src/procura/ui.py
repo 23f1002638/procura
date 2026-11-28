@@ -67,9 +67,11 @@ def job_view(jid: str) -> dict:
         steps.append({**{k: s[k] for k in ("id", "seq", "skill", "goal", "status")},
                       "recovered": errs.count(s["skill"]), "result": s["result"]})
     job = e.store.job(jid)
-    actions = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"]}
+    actions = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"],
+                "escalated_to": a.get("escalated_to"), "created_day": a.get("created_day")}
                for a in e.store.actions(jid)]
     return {**st, "text": job["text"], "steps": steps, "actions": actions, "decisions": e.store.decisions(jid),
+            "plan_versions": e.store.plan_versions(jid),
             "conflicts": e.store.conflicts(jid)}
 
 
@@ -93,11 +95,12 @@ def state():
         jobs.append({"id": j["id"], "text": j["text"], "status": j["status"], "sim_day": j["sim_day"],
                      "steps_done": sum(s["status"] == "done" for s in st["steps"]), "steps": len(st["steps"]),
                      "approvals": len(st["pending_approvals"]), "conflicts": len(st["open_conflicts"])})
-    pending = [{"id": a["id"], "job_id": a["job_id"], "kind": a["kind"], "payload": a["payload"]}
+    pending = [{"id": a["id"], "job_id": a["job_id"], "kind": a["kind"], "payload": a["payload"],
+                "escalated_to": a.get("escalated_to"), "created_day": a.get("created_day")}
                for a in e.store.actions(status="pending_approval")]
     history = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"],
                 "by": a["approved_by"]} for a in e.store.actions() if a["status"] in ("executed", "rejected")]
-    return {"project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
+    return {"approvers": e.store.get_setting("approvers", {}), "project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
             "jobs": jobs, "pending": pending, "history": history[-8:], "demo_jobs": DEMO_JOBS}
 
 
@@ -197,6 +200,88 @@ def whatif(jid: str, body: WhatIf):
 @app.get("/api/jobs/{jid}/decisions")
 def decisions(jid: str):
     return S.engine.store.decisions(jid)
+
+
+@app.get("/api/jobs/{jid}/state")
+def job_state(jid: str, download: bool = False):
+    from fastapi.responses import JSONResponse
+    st = S.engine.state(jid)
+    headers = {"Content-Disposition": f'attachment; filename="{jid}-state.json"'} if download else None
+    return JSONResponse(st, headers=headers)
+
+
+@app.get("/api/tables")
+def get_tables():
+    from .recipes import tables
+    return [{"name": n, "file": t["file"], "columns": t["columns"], "rows": len(t["rows"]),
+             "sample": t["rows"][0] if t["rows"] else {}} for n, t in tables(S.engine.project.root).items()]
+
+
+class Draft(BaseModel):
+    text: str
+
+
+@app.post("/api/skills/draft")
+def draft_skill(body: Draft):
+    from .recipes import compose, describe
+    r = compose(body.text, S.engine.project.root)
+    if not r:
+        return {"recipe": None, "note": "I couldn't draft this one automatically. Build it step by step below"
+                + ("." if os.getenv("ANTHROPIC_API_KEY") else ", or add an API key so Claude can draft it.")}
+    return {"recipe": r, "steps": describe(r)}
+
+
+class Recipe(BaseModel):
+    recipe: list[dict]
+
+
+@app.post("/api/skills/preview")
+def preview_skill(body: Recipe):
+    from .recipes import run, validate
+    errs = validate(body.recipe, S.engine.project.root)
+    if errs:
+        return {"ok": False, "errors": errs}
+    try:
+        out = run(body.recipe, S.engine.project.root, S.engine.project.today(day()))
+    except Exception as ex:
+        return {"ok": False, "errors": [f"{ex.__class__.__name__}: {ex}"]}
+    return {"ok": True, "steps": out["steps"], "count": len(out["rows"]), "rows": out["rows"][:50]}
+
+
+class NewSkill(BaseModel):
+    name: str
+    title: str
+    description: str = ""
+    keywords: list[str] = []
+    recipe: list[dict]
+
+
+@app.post("/api/skills")
+def create_skill(body: NewSkill):
+    try:
+        return S.engine.save_skill(body.model_dump(), created_by="pm")
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+
+
+@app.get("/api/policies")
+def get_policies():
+    from . import policy
+    return policy.describe(S.engine.store)
+
+
+class Mode(BaseModel):
+    mode: str
+
+
+@app.put("/api/policies/{kind}")
+def put_policy(kind: str, body: Mode):
+    from . import policy
+    try:
+        policy.set_mode(S.engine.store, kind, body.mode)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    return policy.describe(S.engine.store)
 
 
 @app.get("/api/report")
