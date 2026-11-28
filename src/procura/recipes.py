@@ -171,11 +171,11 @@ def compose_offline(text: str, root: Path) -> list[dict] | None:
     if len(names) == 1:
         t = names[0]
         cols = T[t]["columns"]
-        if m := re.search(r"\bby (\w+)", text, re.I):
+        if m := re.search(r"\b(?:by|per|for each) (\w+)", text, re.I):
             if m.group(1) in cols:
                 return [{"op": "load", "table": t}, {"op": "count", "table": t, "by": m.group(1)}]
         for c in cols:
-            if m := re.search(rf"\b{c}\s+(?:is\s+|=\s*)?['\"]?([\w -]+?)['\"]?(?:$|[?.,])", text, re.I):
+            if m := re.search(rf"\b{c}\s+(?:is|=|equals)\s*['\"]?([\w -]+?)['\"]?(?:$|[?.,])", text, re.I):
                 return [{"op": "load", "table": t}, {"op": "filter", "table": t, "col": c, "cmp": "eq", "value": m.group(1).strip()}]
         return None
     if len(names) == 2 and (m := re.search(r"\b(after|later than|before|earlier than)\b", text, re.I)):
@@ -212,28 +212,30 @@ def compose_offline(text: str, root: Path) -> list[dict] | None:
 
 
 def compose_llm(text: str, root: Path) -> list[dict] | None:
-    import anthropic
-    from . import meter
+    from . import llm
     T = tables(root)
     schema = "\n".join(f"- {n}: columns {t['columns']}, e.g. {dict(list(t['rows'][0].items())[:5]) if t['rows'] else {}}"
                        for n, t in T.items())
     prompt = (f"{__doc__}\nProject tables:\n{schema}\n\nQuestion: {text}\n\n"
-              "Reply with a JSON list of steps using only these building blocks and table names. "
-              "Joined columns are named table.column. If the question cannot be answered with them, reply []")
-    msg = anthropic.Anthropic().messages.create(model=os.getenv("PROCURA_MODEL", "claude-sonnet-4-5"), max_tokens=800,
-                                                messages=[{"role": "user", "content": prompt}])
-    meter.record(msg.usage, "compose")
-    raw = msg.content[0].text
-    recipe = json.loads(raw[raw.find("["): raw.rfind("]") + 1])
-    if not recipe or any(s.get("op") not in OPS for s in recipe):
+              'Reply with JSON only: {"steps": [ ...building block objects with an "op" key... ]}. '
+              "Use only these building blocks and table names. Joined columns are named table.column. "
+              'If the question cannot be answered with them, reply {"steps": []}')
+    data = llm.parse_json(llm.complete(prompt, "compose", max_tokens=800))
+    recipe = data.get("steps", []) if isinstance(data, dict) else data
+    if not recipe or validate(recipe, root):
         return None
     return recipe
 
 
 def compose(text: str, root: Path) -> list[dict] | None:
-    if os.getenv("ANTHROPIC_API_KEY") and os.getenv("PROCURA_OFFLINE") != "1":
+    """Rules first (fast, exact). The model is asked only for shapes the rules don't know."""
+    r = compose_offline(text, root)
+    if r:
+        return r
+    from . import llm
+    if llm.available():
         try:
             return compose_llm(text, root)
         except Exception:
-            pass
-    return compose_offline(text, root)
+            return None
+    return None

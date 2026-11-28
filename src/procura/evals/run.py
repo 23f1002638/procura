@@ -131,7 +131,7 @@ def tier(n: int, start: int, hard: bool, tmp: Path) -> dict:
     secs = [r["seconds"] for r in results]
     summary = {
         "cases": n, "seeds": f"{start}-{start + n - 1}", "vendors": n * 3,
-        "planner": "LLM" if any(r["llm_calls"] for r in results) else "offline rules",
+        "planner": __import__("procura.llm", fromlist=["model_name"]).model_name(),
         "traps": {k: {"tp": v[0], "fp": v[1], "fn": v[2], "precision": _prf(*v)[0], "recall": _prf(*v)[1]}
                   for k, v in sorted(agg.items())},
         "award_accuracy": round(sum(r["award_correct"] for r in results) / n, 3),

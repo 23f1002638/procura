@@ -14,7 +14,6 @@ import re
 from .registry import Registry
 
 INTERNAL = {"_verify_award", "_clarify", "_propose_award", "_missing_skill", "_track_replies", "_compose", "_offer_skill"}
-MODEL = os.getenv("PROCURA_MODEL", "claude-sonnet-4-5")
 
 
 def _days_late(text: str) -> int:
@@ -64,6 +63,8 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
         brief.update(kind="learned_skill", skill=sk.name)
         return brief, [{"skill": "_compose", "goal": f"Run the learned skill '{sk.title}'",
                         "inputs": {"recipe": sk.recipe, "question": text, "skill": sk.name}}]
+    # a loose keyword match may only pick a read-only specialist; anything that drafts or sends needs a real plan
+    matches = [m for m in matches if m[0].action_class == "read" and not m[0].mock and m[0].name != "gather_context"]
     if not matches or matches[0][1] < 2:
         brief.update(kind="unknown")
         return brief, [{"skill": "_missing_skill", "goal": "No registered skill covers this job",
@@ -74,42 +75,48 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
 
 
 def llm_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
-    import anthropic
-
-    client = anthropic.Anthropic()
+    from . import llm
     prompt = f"""You plan construction project jobs. Available skills:
 {reg.describe()}
-Internal steps you may also use: _verify_award (cross-check specialists before an award),
-_clarify (after _verify_award: draft clarification requests to cheaper vendors that miss the spec),
-_propose_award (propose a purchase order for human approval), _track_replies (after chase emails: keep the job
-open, update the log as vendors reply, chase again if they stay silent).
-If no skill can do the job, return one step with skill "_missing_skill" and say what is missing.
-Never invent skills.
+Internal steps you may also use: _verify_award (cross-check specialists before an award), _clarify (after
+_verify_award: ask cheaper vendors that miss the spec), _propose_award (propose a purchase order for human approval),
+_track_replies (after chase emails: keep the job open and follow up).
+For procurement jobs use, in order: gather_context, bid_compare, spec_compliance, schedule_check, _verify_award,
+_clarify, _propose_award. For chasing submittals use: gather_context, followup_writer, schedule_check, _track_replies.
+If no skill can do the job, return one step with skill "_missing_skill". Never invent skills.
 
 Job: {text}
 
-Reply with JSON only: {{"brief": {{...structured constraints...}}, "steps": [{{"skill": "...", "goal": "...", "inputs": {{...}}}}]}}"""
-    msg = client.messages.create(model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}])
-    from . import meter
-    meter.record(msg.usage, "plan")
-    raw = msg.content[0].text
-    data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
-    steps = [s for s in data["steps"] if s["skill"] in reg.skills or s["skill"] in INTERNAL]
+Reply with JSON only, shaped like:
+{{"brief": {{"kind": "procure_package | chase_submittals | other", "package": "...", "days_late": 7}},
+  "steps": [{{"skill": "...", "goal": "...", "inputs": {{}}}}]}}"""
+    data = llm.parse_json(llm.complete(prompt, "plan"))
+    steps = [s_ for s_ in data.get("steps", []) if s_.get("skill") in reg.skills or s_.get("skill") in INTERNAL]
     if not steps:
-        raise ValueError("LLM plan used no known skills")
-    brief = {"job": text, "planner": MODEL, **data.get("brief", {})}
+        raise ValueError("model plan used no known skills")
+    brief = {"job": text, "planner": llm.model_name(), **{k: v for k, v in (data.get("brief") or {}).items() if v not in (None, "")}}
+    kind = brief.get("kind")
+    for s_ in steps:   # fill the inputs the specialists need from the brief
+        s_.setdefault("goal", s_["skill"].lstrip("_").replace("_", " "))
+        s_["inputs"] = {**({"package": brief.get("package", "switchgear")} if kind == "procure_package" else {}),
+                        **({"days_late": int(brief.get("days_late") or 7)} if kind == "chase_submittals" else {}),
+                        **({"kind": kind} if s_["skill"] == "gather_context" else {}),
+                        **({"mode": "submittals" if kind == "chase_submittals" else "bids"} if s_["skill"] == "schedule_check" else {}),
+                        **(s_.get("inputs") or {})}
     return brief, steps
 
 
 def plan(text: str, reg: Registry, project_root=None) -> tuple[dict, list[dict]]:
-    if os.getenv("ANTHROPIC_API_KEY") and os.getenv("PROCURA_OFFLINE") != "1":
+    from . import llm
+    # Known job shapes go to the built-in rules (exact, instant). The model plans the jobs the rules don't know.
+    brief, steps = offline_plan(text, reg)
+    if [s_["skill"] for s_ in steps] == ["_missing_skill"] and llm.available():
         try:
-            brief, steps = llm_plan(text, reg)
-        except Exception as e:  # fall back, but say so in the brief
-            brief, steps = offline_plan(text, reg)
-            brief["planner_note"] = f"LLM planner failed ({e.__class__.__name__}); used offline planner"
-    else:
-        brief, steps = offline_plan(text, reg)
+            b2, s2 = llm_plan(text, reg)
+            if [x["skill"] for x in s2] != ["_missing_skill"]:
+                brief, steps = b2, s2
+        except Exception as e:
+            brief["planner_note"] = f"{llm.model_name()} could not plan this ({e.__class__.__name__})"
     if project_root is not None and [s_["skill"] for s_ in steps] == ["_missing_skill"]:
         from .recipes import compose
         recipe = compose(text, project_root)

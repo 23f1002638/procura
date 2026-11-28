@@ -31,6 +31,26 @@ A single-page workspace (FastAPI + Bootstrap 5, all assets bundled, works offlin
 - **Ledger:** every step, specialist call, approval, action and event.
 - **Next day** simulates time passing (replies, slips, failures). **Restart agent** kills the agent and resumes from saved state without repeating anything.
 
+## Free and private: run the AI on your own computer
+
+Procura works with no AI model at all (built-in rules), and gets smarter with one. The default is a **free, open
+model running locally through [Ollama](https://ollama.com)**: no API key, no cost, and no project data leaves the
+machine, which suits owners and government projects that can't use a public cloud.
+
+```bash
+# 1. install Ollama from ollama.com (or: brew install ollama), then:
+ollama pull qwen2.5:3b      # ~2 GB; for sharper answers use qwen2.5:7b and set OLLAMA_MODEL=qwen2.5:7b in .env
+# 2. run Procura as usual; it finds Ollama automatically
+procura ui
+```
+
+How the model is used, and kept honest:
+- Known job types use the built-in rules (exact, instant). The model plans jobs the rules don't recognise and drafts
+  new skills; its plans may only use registered skills and its recipes only the safe building blocks.
+- PDF reading: the model reads first; every value must still be found word for word on the cited page, and anything
+  it misses or gets wrong is filled from the built-in rules (also page-checked).
+- `PROCURA_LLM` = `auto` | `ollama` | `anthropic` | `off`. Claude is supported too if you add an API key.
+
 ## Use it from Amber (MCP)
 
 ```bash
@@ -164,7 +184,7 @@ to a human because the offline rules could not read some labels; see [`evals/REP
 
 ## Models, cost, speed
 
-- Planner: Claude (`PROCURA_MODEL`, default `claude-sonnet-4-5`) when a key is set; offline planner otherwise.
+- AI model: a free local model via Ollama (default `qwen2.5:3b`), or Claude if an API key is set, or none (built-in rules).
 - Document extraction: Claude (same model) when a key is set; offline rules otherwise. Checks and maths are always code.
 - Specialists: deterministic code.
 - Cost and time per job: to be measured and reported here before submission.

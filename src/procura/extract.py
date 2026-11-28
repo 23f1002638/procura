@@ -18,7 +18,6 @@ from pathlib import Path
 
 import pymupdf
 
-MODEL = os.getenv("PROCURA_MODEL", "claude-sonnet-4-5")
 FIELDS = ["voltage_v", "main_bus_a", "sccr_ka", "ul_listed", "warranty_months"]
 
 
@@ -158,7 +157,6 @@ def _offline_spec(pages: list[str]) -> dict:
 
 # ------------------------------------------------------------------ LLM extractor
 def _llm(pages: list[str], kind: str) -> dict:
-    import anthropic
 
     doc = "\n\n".join(f"<page n={i}>\n{t}\n</page>" for i, t in enumerate(pages, 1))
     if kind == "bid":
@@ -173,12 +171,8 @@ def _llm(pages: list[str], kind: str) -> dict:
     prompt = (f"Extract this {kind} document into JSON shaped like:\n{shape}\n"
               "Rules: copy each quote exactly from the page text; give the page number; "
               "if a value is not in the document, leave it out. Never guess.\n\n" + doc)
-    msg = anthropic.Anthropic().messages.create(model=MODEL, max_tokens=3000,
-                                                messages=[{"role": "user", "content": prompt}])
-    from . import meter
-    meter.record(msg.usage, f"extract_{kind}")
-    raw = msg.content[0].text
-    return json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+    from . import llm
+    return llm.parse_json(llm.complete(prompt, f"extract_{kind}", max_tokens=3000))
 
 
 # ------------------------------------------------------------------ verify + public API
@@ -212,18 +206,35 @@ def _cached(path: Path, kind: str, cache_dir: Path) -> dict:
         if c.get("extraction", {}).get("sha1") == h:
             return c
     pages = read_pages(path)
-    method = "offline-rules"
-    if os.getenv("ANTHROPIC_API_KEY") and os.getenv("PROCURA_OFFLINE") != "1":
+    from . import llm
+    method, out = "offline-rules", None
+    if llm.available():
         try:
-            out, method = _llm(pages, kind), MODEL
+            out, method = _llm(pages, kind), llm.model_name()
         except Exception:
             out = None
-    else:
-        out = None
+    used_model = out is not None
     if out is None:
         out = _offline_bid(pages) if kind == "bid" else _offline_spec(pages)
     if kind == "bid":
         checks = _verify_bid(out, pages)
+        if used_model:
+            # safety net: values the model missed, or that failed the page check, are filled from the rules
+            # (which are page-checked too)
+            rules = _offline_bid(pages)
+            _verify_bid(rules, pages)
+            for f, v in rules.get("offered", {}).items():
+                if v is not None and out.setdefault("offered", {}).get(f) is None:
+                    out["offered"][f] = v
+                    out.setdefault("evidence", {})[f] = rules["evidence"].get(f)
+                    checks.append(f"{f}: taken from the built-in rules")
+            for k in ("lines", "exclusions", "stated_total", "delivery_weeks", "delivery_evidence", "vendor", "freight_included"):
+                if out.get(k) in (None, [], "") and rules.get(k) not in (None, [], ""):
+                    out[k] = rules[k]
+            if rules.get("arithmetic_ok") is not None and out.get("arithmetic_ok") is None:
+                out["arithmetic_ok"] = rules["arithmetic_ok"]
+            checks = [c for c in checks if "dropped" not in c or c.split(":")[0] not in out.get("offered", {})
+                      or out["offered"].get(c.split(":")[0]) is None]
     else:
         checks = []
         good = []

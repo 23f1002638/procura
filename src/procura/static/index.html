@@ -271,7 +271,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="recent"><div class="caps">Recent jobs</div><div id="recent"></div></div>
     <div class="sim">
       <div class="caps" style="margin-bottom:6px">Simulation · Project Alpha</div>
-      <div class="day" id="day">Day 0</div><div class="muted" style="font-size:12px" id="date"></div><div class="red" style="font-size:11.5px;margin-top:4px" id="leave"></div>
+      <div class="day" id="day">Day 0</div><div class="muted" style="font-size:12px" id="date"></div><div class="red" style="font-size:11.5px;margin-top:4px" id="leave"></div><div class="muted" style="font-size:11.5px;margin-top:6px" id="aiInfo"></div>
       <div class="row"><button class="sb" onclick="act('day')" title="Replies arrive, dates slip, tools fail"><i class="bi bi-skip-forward"></i>Next day</button>
         <button class="sb" onclick="act('restart')" title="Kill the agent; resume from saved state"><i class="bi bi-arrow-clockwise"></i>Restart</button>
         <button class="sb" style="flex:0 0 34px" onclick="act('reset')" title="Reset demo"><i class="bi bi-trash3"></i></button></div>
@@ -311,6 +311,7 @@ async function refresh(){
   $("#day").textContent="Day "+S.day;
   $("#date").textContent=new Date(S.date+"T00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   $("#nApp").style.display=S.pending.length?"":"none"; $("#nApp").textContent=S.pending.length;
+  const ai=S.ai||{}; $("#aiInfo").innerHTML=ai.provider==="ollama"?`<i class="bi bi-cpu"></i> AI: ${esc(ai.model)} · on this computer`:ai.provider==="anthropic"?`<i class="bi bi-cloud"></i> AI: ${esc(ai.model)}`:`<i class="bi bi-gear"></i> Built-in rules (no AI model)`;
   const ap=S.approvers||{}; $("#leave").innerHTML=ap.on_leave_until>=S.day?`<i class="bi bi-airplane"></i> ${esc(ap.primary)} on leave until day ${ap.on_leave_until} · approvals go to ${esc(ap.backup)}`:"";
   $("#recent").innerHTML=[...S.jobs].reverse().map(j=>`<a href="#/job/${j.id}" class="${route==="job"&&arg===j.id?"on":""}" title="${esc(j.text)}"><span class="d ${cls(j.status)}"></span>${esc(j.text)}</a>`).join("")||`<div class="muted" style="padding:6px 10px;font-size:12.5px">No jobs yet</div>`;
 }

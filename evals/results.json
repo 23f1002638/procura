@@ -45,8 +45,8 @@
       "true_cost_exact": 1.0,
       "citations_verified": "367/367",
       "seconds_per_job": {
-        "median": 0.21,
-        "max": 0.35
+        "median": 0.17,
+        "max": 0.25
       },
       "cost_usd_per_job": 0.0,
       "llm_calls_per_job": 0.0,
@@ -98,8 +98,8 @@
       "true_cost_exact": 1.0,
       "citations_verified": "372/372",
       "seconds_per_job": {
-        "median": 0.25,
-        "max": 0.35
+        "median": 0.15,
+        "max": 0.22
       },
       "cost_usd_per_job": 0.0,
       "llm_calls_per_job": 0.0,
@@ -206,7 +206,7 @@
   "standard": [
     {
       "seed": 1,
-      "seconds": 0.2,
+      "seconds": 0.24,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -251,7 +251,7 @@
     },
     {
       "seed": 2,
-      "seconds": 0.19,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -296,7 +296,7 @@
     },
     {
       "seed": 3,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -341,7 +341,7 @@
     },
     {
       "seed": 4,
-      "seconds": 0.27,
+      "seconds": 0.16,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -386,7 +386,7 @@
     },
     {
       "seed": 5,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -431,7 +431,7 @@
     },
     {
       "seed": 6,
-      "seconds": 0.16,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -476,7 +476,7 @@
     },
     {
       "seed": 7,
-      "seconds": 0.24,
+      "seconds": 0.16,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -521,7 +521,7 @@
     },
     {
       "seed": 8,
-      "seconds": 0.2,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -566,7 +566,7 @@
     },
     {
       "seed": 9,
-      "seconds": 0.19,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -611,7 +611,7 @@
     },
     {
       "seed": 10,
-      "seconds": 0.26,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -656,7 +656,7 @@
     },
     {
       "seed": 11,
-      "seconds": 0.19,
+      "seconds": 0.13,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -701,7 +701,7 @@
     },
     {
       "seed": 12,
-      "seconds": 0.2,
+      "seconds": 0.13,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -746,7 +746,7 @@
     },
     {
       "seed": 13,
-      "seconds": 0.25,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -791,7 +791,7 @@
     },
     {
       "seed": 14,
-      "seconds": 0.23,
+      "seconds": 0.19,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -836,7 +836,7 @@
     },
     {
       "seed": 15,
-      "seconds": 0.21,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -881,7 +881,7 @@
     },
     {
       "seed": 16,
-      "seconds": 0.35,
+      "seconds": 0.18,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -926,7 +926,7 @@
     },
     {
       "seed": 17,
-      "seconds": 0.26,
+      "seconds": 0.19,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -971,7 +971,7 @@
     },
     {
       "seed": 18,
-      "seconds": 0.24,
+      "seconds": 0.25,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1016,7 +1016,7 @@
     },
     {
       "seed": 19,
-      "seconds": 0.32,
+      "seconds": 0.22,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1061,7 +1061,7 @@
     },
     {
       "seed": 20,
-      "seconds": 0.19,
+      "seconds": 0.18,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1106,7 +1106,7 @@
     },
     {
       "seed": 21,
-      "seconds": 0.21,
+      "seconds": 0.19,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1151,7 +1151,7 @@
     },
     {
       "seed": 22,
-      "seconds": 0.22,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1196,7 +1196,7 @@
     },
     {
       "seed": 23,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1241,7 +1241,7 @@
     },
     {
       "seed": 24,
-      "seconds": 0.24,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1286,7 +1286,7 @@
     },
     {
       "seed": 25,
-      "seconds": 0.22,
+      "seconds": 0.16,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1331,7 +1331,7 @@
     },
     {
       "seed": 26,
-      "seconds": 0.25,
+      "seconds": 0.19,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1376,7 +1376,7 @@
     },
     {
       "seed": 27,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1421,7 +1421,7 @@
     },
     {
       "seed": 28,
-      "seconds": 0.25,
+      "seconds": 0.19,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1466,7 +1466,7 @@
     },
     {
       "seed": 29,
-      "seconds": 0.22,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1511,7 +1511,7 @@
     },
     {
       "seed": 30,
-      "seconds": 0.19,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1558,7 +1558,7 @@
   "hard": [
     {
       "seed": 1,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1603,7 +1603,7 @@
     },
     {
       "seed": 2,
-      "seconds": 0.21,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1648,7 +1648,7 @@
     },
     {
       "seed": 3,
-      "seconds": 0.19,
+      "seconds": 0.22,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1738,7 +1738,7 @@
     },
     {
       "seed": 5,
-      "seconds": 0.19,
+      "seconds": 0.21,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1783,7 +1783,7 @@
     },
     {
       "seed": 6,
-      "seconds": 0.2,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1828,7 +1828,7 @@
     },
     {
       "seed": 7,
-      "seconds": 0.29,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1873,7 +1873,7 @@
     },
     {
       "seed": 8,
-      "seconds": 0.3,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1918,7 +1918,7 @@
     },
     {
       "seed": 9,
-      "seconds": 0.25,
+      "seconds": 0.16,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -1963,7 +1963,7 @@
     },
     {
       "seed": 10,
-      "seconds": 0.23,
+      "seconds": 0.13,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2008,7 +2008,7 @@
     },
     {
       "seed": 11,
-      "seconds": 0.23,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2053,7 +2053,7 @@
     },
     {
       "seed": 12,
-      "seconds": 0.2,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2098,7 +2098,7 @@
     },
     {
       "seed": 13,
-      "seconds": 0.22,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2143,7 +2143,7 @@
     },
     {
       "seed": 14,
-      "seconds": 0.35,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2188,7 +2188,7 @@
     },
     {
       "seed": 15,
-      "seconds": 0.27,
+      "seconds": 0.18,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2233,7 +2233,7 @@
     },
     {
       "seed": 16,
-      "seconds": 0.21,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2278,7 +2278,7 @@
     },
     {
       "seed": 17,
-      "seconds": 0.22,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2323,7 +2323,7 @@
     },
     {
       "seed": 18,
-      "seconds": 0.24,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2368,7 +2368,7 @@
     },
     {
       "seed": 19,
-      "seconds": 0.24,
+      "seconds": 0.13,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2413,7 +2413,7 @@
     },
     {
       "seed": 20,
-      "seconds": 0.29,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2458,7 +2458,7 @@
     },
     {
       "seed": 21,
-      "seconds": 0.3,
+      "seconds": 0.13,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2503,7 +2503,7 @@
     },
     {
       "seed": 22,
-      "seconds": 0.29,
+      "seconds": 0.17,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2548,7 +2548,7 @@
     },
     {
       "seed": 23,
-      "seconds": 0.29,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2593,7 +2593,7 @@
     },
     {
       "seed": 24,
-      "seconds": 0.26,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2638,7 +2638,7 @@
     },
     {
       "seed": 25,
-      "seconds": 0.27,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2683,7 +2683,7 @@
     },
     {
       "seed": 26,
-      "seconds": 0.28,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2728,7 +2728,7 @@
     },
     {
       "seed": 27,
-      "seconds": 0.25,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2773,7 +2773,7 @@
     },
     {
       "seed": 28,
-      "seconds": 0.31,
+      "seconds": 0.15,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2818,7 +2818,7 @@
     },
     {
       "seed": 29,
-      "seconds": 0.25,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {
@@ -2863,7 +2863,7 @@
     },
     {
       "seed": 30,
-      "seconds": 0.27,
+      "seconds": 0.14,
       "cost_usd": 0.0,
       "llm_calls": 0,
       "checks": {

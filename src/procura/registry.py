@@ -40,6 +40,10 @@ class Registry:
         return "\n".join(f"- {s.name}: {s.description}" for s in self.skills.values())
 
     def match(self, text: str) -> list[tuple[Skill, int]]:
+        """Whole-word keyword matches, best first."""
+        import re
         t = text.lower()
-        scored = [(s, sum(1 for k in s.keywords if k in t)) for s in self.skills.values()]
+        def hits(s):
+            return sum(1 for k in s.keywords if re.search(r"(?<![a-z0-9])" + re.escape(str(k).lower()) + r"(?![a-z0-9])", t))
+        scored = [(s, hits(s)) for s in self.skills.values()]
         return sorted([x for x in scored if x[1] > 0], key=lambda x: -x[1])

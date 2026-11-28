@@ -100,7 +100,8 @@ def state():
                for a in e.store.actions(status="pending_approval")]
     history = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"],
                 "by": a["approved_by"]} for a in e.store.actions() if a["status"] in ("executed", "rejected")]
-    return {"approvers": e.store.get_setting("approvers", {}), "project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
+    from . import llm
+    return {"ai": {"provider": llm.provider(), "model": llm.model_name()}, "approvers": e.store.get_setting("approvers", {}), "project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
             "jobs": jobs, "pending": pending, "history": history[-8:], "demo_jobs": DEMO_JOBS}
 
 
