@@ -259,6 +259,13 @@ class Store:
         self.log("verifier", "conflict_opened", {"conflict_id": cid, "summary": summary}, jid)
         return cid
 
+    def resolve_conflict(self, cid: str, note: str):
+        c = self.db.execute("SELECT * FROM conflicts WHERE id=?", (cid,)).fetchone()
+        if c and c["status"] == "open":
+            self.db.execute("UPDATE conflicts SET status='resolved' WHERE id=?", (cid,))
+            self.db.commit()
+            self.log("verifier", "conflict_resolved", {"conflict_id": cid, "summary": c["summary"], "note": note}, c["job_id"])
+
     def resolve_conflicts(self, jid: str, keep_summaries: set[str], note: str):
         for c in self.conflicts(jid):
             if c["status"] == "open" and c["summary"] not in keep_summaries:

@@ -28,7 +28,8 @@ class Engine:
     def __init__(self, project_dir: str | Path, skills_dir: str | Path, db_path: str | Path,
                  outbox_path: str | Path | None = None):
         self.project = Project(project_dir)
-        self.registry = Registry(skills_dir)
+        self.learned_dir = Path(str(db_path) + ".skills")      # learned skills live with this run's database
+        self.registry = Registry(skills_dir, self.learned_dir)
         self.store = Store(db_path)
         self.outbox = Path(outbox_path or Path(db_path).with_suffix(".outbox.jsonl"))
         self._fail_budget: dict[str, int] = {}   # injected tool failures from events
@@ -46,13 +47,26 @@ class Engine:
         self.store.set_job(jid, status="awaiting_brief_confirmation")
         return self.status(jid)
 
+    def cancel_job(self, jid: str, reason: str = "The plan wasn't right") -> dict:
+        if self.store.job(jid)["status"] != "awaiting_brief_confirmation":
+            return self.status(jid)
+        self.store.set_job(jid, status="cancelled")
+        for a in self.store.actions(jid, "pending_approval"):
+            self.store.set_action(a["id"], status="superseded")
+        self.store.log("human", "job_cancelled", {"reason": reason}, jid)
+        return self.status(jid)
+
     def confirm_brief(self, jid: str) -> dict:
+        if self.store.job(jid)["status"] != "awaiting_brief_confirmation":
+            return self.status(jid)
         self.store.set_job(jid, status="running")
         self.store.log("human", "brief_confirmed", None, jid)
         return self.run(jid)
 
     def status(self, jid: str) -> dict:
         job = self.store.job(jid)
+        if not job:
+            return None
         steps = self.store.steps(jid)
         return {
             "job_id": jid, "status": job["status"], "brief": job["brief"], "sim_day": job["sim_day"],
@@ -67,7 +81,7 @@ class Engine:
     def run(self, jid: str) -> dict:
         """Run every step that is not finished. Safe to call again after a restart."""
         job = self.store.job(jid)
-        if job["status"] == "awaiting_brief_confirmation":
+        if job["status"] in ("awaiting_brief_confirmation", "cancelled"):
             return self.status(jid)
         self._refresh_overlays()
         self._handle_events(jid)
@@ -122,8 +136,9 @@ class Engine:
             out["learned_from"] = spec["learned_from"]
         if created_by:
             out["created_by"] = created_by
-        (self.registry.folder / f"{name}.yaml").write_text(yaml.safe_dump(out, sort_keys=False))
-        self.registry = Registry(self.registry.folder)
+        self.learned_dir.mkdir(parents=True, exist_ok=True)
+        (self.learned_dir / f"{name}.yaml").write_text(yaml.safe_dump(out, sort_keys=False))
+        self.registry = Registry(self.registry.folder, self.learned_dir)
         self.store.log(created_by or "procura", "skill_learned" if not created_by else "skill_created",
                        {"name": name, "title": spec["title"]}, job_id)
         return out
@@ -198,6 +213,8 @@ class Engine:
         return "done"
 
     def _refresh_job_status(self, jid: str):
+        if self.store.job(jid)["status"] == "cancelled":
+            return
         steps = self.store.steps(jid)
         pending = self.store.actions(jid, "pending_approval")
         waiting = [s for s in steps if s["status"] == "waiting"]
@@ -392,8 +409,24 @@ class Engine:
         src = f"price notice from {v} on day {day}"
         ordered = [a for a in self.store.actions(jid, "executed") if a["kind"] == "issue_purchase_order"]
         if ordered:
-            self.store.open_conflict(jid, f"{v} changed its price by ${delta:+,} after the order was issued",
-                                     {"vendor": v, "delta": delta, "quote": p.get("body", "")})
+            po = ordered[-1]["payload"]
+            if po.get("vendor") != v:
+                self.store.log("procura", "price_changed", {"vendor": v, "delta_usd": delta, "quote": p.get("body", "")[:200],
+                                                            "affects": False}, jid)
+                return
+            cid = self.store.open_conflict(jid, f"{v} changed its price by ${delta:+,} after the order was issued",
+                                           {"vendor": v, "delta": delta, "quote": p.get("body", ""), "after_order": True})
+            amt = po.get("amount_usd")
+            slug = v.split(" (")[0].lower().replace(" ", "")
+            draft = {"idem_key": f"pricehold:{jid}:{v}:{day}", "to": f"sales@{slug}-sample.test", "vendor": v,
+                     "subject": f"Re: price change on our purchase order",
+                     "body": (f"Hello,\n\nWe received your notice of a ${delta:+,} change. Our purchase order was issued and "
+                              f"accepted at ${amt:,}, so we expect you to honour that price. Please confirm.\n\n"
+                              f"Thanks,\nProject Alpha team") if amt else
+                             (f"Hello,\n\nWe received your notice of a ${delta:+,} change after our purchase order was issued. "
+                              f"We expect you to honour the agreed price. Please confirm.\n\nThanks,\nProject Alpha team"),
+                     "conflict_id": cid, "source": {"type": "email", "ref": f"price notice from {v}"}}
+            self._propose(jid, None, draft["idem_key"], "send_email", "irreversible", draft)
             return
         prev = int(self.store.record_overlay("bid_amendment").get(v, {}).get("price_add", 0) or 0)
         self.store.update_record("bid_amendment", v, "price_add", prev + delta, src, day, jid)
@@ -441,7 +474,10 @@ class Engine:
                 prev = int(self.store.record_overlay("delivery").get(v, {}).get("delay_weeks", 0) or 0)
                 self.store.update_record("delivery", v, "delay_weeks", prev + int(p["delay_weeks"]), src, day, jid)
         self.store.update_record("delivery", v, "last_note", p.get("body", "")[:200], src, day, jid)
-        self.store.log("procura", "delivery_news", {"vendor": v, "kind": e["kind"], "quote": p.get("body", "")[:200]}, jid)
+        po = [a for a in self.store.actions(jid, "executed") if a["kind"] == "issue_purchase_order"]
+        affects = not po or po[-1]["payload"].get("vendor") == v
+        self.store.log("procura", "delivery_news", {"vendor": v, "kind": e["kind"], "quote": p.get("body", "")[:200],
+                                                    "affects": affects}, jid)
         for s_ in self.store.steps(jid):
             if s_["skill"] == "_watch_delivery":
                 self.store.set_step(s_["id"], status="pending")
@@ -635,6 +671,10 @@ class Engine:
         self.store.log("human", "approved" if approve else "rejected", {"action_id": aid, "by": approver}, a["job_id"])
         if approve:
             self._execute(aid)
+        cid = (a["payload"] or {}).get("conflict_id")
+        if cid:
+            self.store.resolve_conflict(cid, "you sent the reply holding them to the agreed price" if approve
+                                        else "you chose not to push back, so the new price stands")
         self.run(a["job_id"])
         return self.store.action(aid)
 
@@ -707,7 +747,7 @@ class Engine:
 
     def advance_day(self) -> dict:
         """Move every job forward one simulated day and replay that day's scripted events."""
-        jobs = [j for j in self.store.jobs() if j["status"] != "awaiting_brief_confirmation" and
+        jobs = [j for j in self.store.jobs() if j["status"] not in ("awaiting_brief_confirmation", "cancelled") and
                 (j["status"] != "done" or any(s["skill"] == "_watch_delivery" for s in self.store.steps(j["id"])))]
         day = (max((j["sim_day"] for j in self.store.jobs()), default=0)) + 1
         for ev in self.project.events_script():

@@ -75,6 +75,11 @@ def job_view(jid: str) -> dict:
             "conflicts": e.store.conflicts(jid)}
 
 
+def _need(jid: str):
+    if not S.engine.store.job(jid):
+        raise HTTPException(404, "no such job")
+
+
 @app.get("/")
 def landing():
     return FileResponse(STATIC / "landing.html")
@@ -94,7 +99,9 @@ def state():
         st = e.status(j["id"])
         jobs.append({"id": j["id"], "text": j["text"], "status": j["status"], "sim_day": j["sim_day"],
                      "steps_done": sum(s["status"] == "done" for s in st["steps"]), "steps": len(st["steps"]),
-                     "approvals": len(st["pending_approvals"]), "conflicts": len(st["open_conflicts"])})
+                     "approvals": len(st["pending_approvals"]),
+                     "conflicts": len([c for c in st["open_conflicts"] if c["id"] not in
+                                       {(a.get("payload") or {}).get("conflict_id") for a in st["pending_approvals"]}])})
     pending = [{"id": a["id"], "job_id": a["job_id"], "kind": a["kind"], "payload": a["payload"],
                 "escalated_to": a.get("escalated_to"), "created_day": a.get("created_day")}
                for a in e.store.actions(status="pending_approval")]
@@ -123,7 +130,15 @@ def new_job(body: NewJob):
 
 @app.post("/api/jobs/{jid}/confirm")
 def confirm(jid: str):
+    _need(jid)
     S.engine.confirm_brief(jid)
+    return job_view(jid)
+
+
+@app.post("/api/jobs/{jid}/cancel")
+def cancel(jid: str):
+    _need(jid)
+    S.engine.cancel_job(jid)
     return job_view(jid)
 
 
@@ -133,6 +148,8 @@ class Decision(BaseModel):
 
 @app.post("/api/actions/{aid}")
 def decide(aid: str, body: Decision):
+    if not S.engine.store.action(aid):
+        raise HTTPException(404, "no such action")
     return S.engine.approve(aid, "pm (WhatsApp)", body.approve)
 
 
@@ -193,6 +210,7 @@ class WhatIf(BaseModel):
 
 @app.post("/api/jobs/{jid}/whatif")
 def whatif(jid: str, body: WhatIf):
+    _need(jid)
     from .whatif import simulate
     S.engine.store.log("human", "whatif_run", body.model_dump(exclude_none=True), jid)
     return simulate(S.engine, jid, body.model_dump(exclude_none=True))
@@ -205,6 +223,7 @@ def decisions(jid: str):
 
 @app.get("/api/jobs/{jid}/state")
 def job_state(jid: str, download: bool = False):
+    _need(jid)
     from fastapi.responses import JSONResponse
     st = S.engine.state(jid)
     headers = {"Content-Disposition": f'attachment; filename="{jid}-state.json"'} if download else None

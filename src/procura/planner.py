@@ -29,10 +29,15 @@ def _package(text: str) -> str:
     return "switchgear" if "switchgear" in text.lower() else "switchgear"
 
 
+def _has(text: str, *words: str) -> bool:
+    """Whole-word match: 'purchase' must not count as 'chase', nor 'border' as 'order'."""
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", text) for w in words)
+
+
 def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
     t = text.lower()
     brief = {"job": text, "planner": "offline"}
-    if any(w in t for w in ("chase", "follow up", "follow-up")) and "submittal" in t:
+    if _has(t, "chase", "chasing", "follow up", "follow-up", "remind") and _has(t, "submittal", "submittals"):
         d = _days_late(t)
         brief.update(kind="chase_submittals", days_late=d)
         return brief, [
@@ -44,7 +49,7 @@ def offline_plan(text: str, reg: Registry) -> tuple[dict, list[dict]]:
             {"skill": "_track_replies", "goal": "Update the log as vendors reply; chase again if they stay silent",
              "inputs": {}},
         ]
-    if any(w in t for w in ("order", "award", "procure", "buy", "source")) and any(w in t for w in ("package", "switchgear", "bid")):
+    if _has(t, "order", "ordered", "award", "procure", "buy", "source") and _has(t, "package", "switchgear", "bid", "bids"):
         pkg = _package(t)
         brief.update(kind="procure_package", package=pkg)
         return brief, [

@@ -14,3 +14,6 @@ ui-*.db
 .venv-old/
 .venv*/
 Claude outputs/
+
+# skills learned during a demo run (kept next to that run's database)
+*.db.skills/

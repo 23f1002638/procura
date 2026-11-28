@@ -26,12 +26,15 @@ class Skill(BaseModel):
 
 
 class Registry:
-    def __init__(self, folder: str | Path):
+    def __init__(self, folder: str | Path, learned: str | Path | None = None):
+        """folder: the built-in skills. learned: skills this run learned or the PM built (kept with its database)."""
         self.folder = Path(folder)
+        self.learned = Path(learned) if learned else self.folder
         self.skills: dict[str, Skill] = {}
-        for p in sorted(Path(folder).glob("*.yaml")):
-            s = Skill(**yaml.safe_load(p.read_text()))
-            self.skills[s.name] = s
+        for f in {self.folder, self.learned}:
+            for p in sorted(f.glob("*.yaml")):
+                s = Skill(**yaml.safe_load(p.read_text()))
+                self.skills[s.name] = s
 
     def get(self, name: str) -> Skill | None:
         return self.skills.get(name)

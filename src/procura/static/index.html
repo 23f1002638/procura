@@ -285,7 +285,7 @@ button{font-family:inherit;cursor:pointer}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Number(n).toLocaleString("en-US");
-const STATUS={awaiting_brief_confirmation:"Confirm brief",running:"Working",waiting_on_human:"Needs you",waiting_on_replies:"Waiting on vendors",blocked:"Blocked",failed:"Failed",done:"Done"};
+const STATUS={cancelled:"Cancelled",awaiting_brief_confirmation:"Confirm brief",running:"Working",waiting_on_human:"Needs you",waiting_on_replies:"Waiting on vendors",blocked:"Blocked",failed:"Failed",done:"Done"};
 const NEED=new Set(["waiting_on_human","blocked","failed","awaiting_brief_confirmation"]);
 const cls=s=>s==="done"?"done":NEED.has(s)?"need":"wait";
 const badge=s=>`<span class="status ${cls(s)}">${STATUS[s]||s}</span>`;
@@ -373,7 +373,7 @@ function tableFor(s){const d=(s.result||{}).data||{};
   return "";}
 function outcomeText(j){const by=k=>j.steps.find(s=>s.skill===k);const v=by("_verify_award"),t=by("_track_replies"),m=by("_missing_skill");
   const c=by("_compose"); if(c?.result){const n=c.result.data.count;const word=/clash|overlap|conflict/i.test(j.text)?["clash","clashes"]:["match","matches"];return n?`Found <em>${n} ${n>1?word[1]:word[0]}</em>, each traced to the exact rows in the project tables.${c.result.data.skill?"":" Save it as a skill and I'll answer this directly next time."}`:"Nothing found. The project tables show no matches for this question."}
-  const wd=by("_watch_delivery"); if(wd?.result?.data?.expected){const w=wd.result.data;return w.slack_days<0?`Ordered from ${esc(w.vendor)}, but it's now expected ${esc(w.expected)}: <em>${-w.slack_days} days late</em> for ${esc(w.needed)}. Expedite request drafted.`:`Ordered from ${esc(w.vendor)}. Expected ${esc(w.expected)}, needed ${esc(w.needed)}: <em>${w.slack_days} days to spare</em>. I'm watching it.`}
+  const wd=by("_watch_delivery"); if(wd?.result?.data?.expected){const w=wd.result.data;const pc=(j.open_conflicts||[]).find(c=>/after the order/.test(c.summary||""));const tail=pc?` <br><span style="font-size:.8em">But ${esc(pc.summary.replace(/ after the order was issued/,""))} after the order. Your reply is waiting.</span>`:"";return (w.slack_days<0?`Ordered from ${esc(w.vendor)}, but it's now expected ${esc(w.expected)}: <em>${-w.slack_days} days late</em> for ${esc(w.needed)}. Expedite request drafted.`:`Ordered from ${esc(w.vendor)}. Expected ${esc(w.expected)}, needed ${esc(w.needed)}: <em>${w.slack_days} days to spare</em>. I'm watching it.`)+tail}
   if(wd?.result?.data?.delivered) return `Delivered. The job is complete.`;
   const pa=by("_propose_award"); if(pa?.status==="waiting"&&pa.result) return esc(pa.result.findings?.[0]?.text||"Holding the order while I wait for an answer.").replace(/until (.*?) answer/,"until <em>$1</em> answer");
   if(m)return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. Add one under Skills, or tell me how to break the job down.`;
@@ -397,9 +397,11 @@ async function job(){
   t+=P(`<div class="txt">Here's how I understood the job, and my plan.</div>
     <div class="mcard"><div class="hd"><i class="bi bi-clipboard"></i>Brief</div><div class="bd"><div class="kv">${brief.map(([k,v])=>`<div><div class="k">${esc(k.replace(/_/g," "))}</div><div class="v">${esc(typeof v==="object"?JSON.stringify(v):v)}</div></div>`).join("")}</div></div>
     <div class="hd" style="border-top:1px solid var(--line)"><i class="bi bi-list-ol"></i>Plan</div><div class="bd"><ol class="plan-l">${((j.plan_versions||[])[0]?.steps||j.steps).map(s=>`<li><div><b>${esc(verb(s.skill))}</b> <span class="g">· ${esc(s.goal)}</span></div></li>`).join("")}</ol></div>
-    ${awaiting?`<div class="ft"><span class="muted" style="font-size:12.5px">Nothing runs until you say so.</span><button class="btn ink" style="margin-left:auto" onclick="confirmJob('${j.job_id}')">Looks right, start <i class="bi bi-arrow-right"></i></button></div>`:""}</div>`,"day 0");
+    ${awaiting?`<div class="ft"><span class="muted" style="font-size:12.5px">Nothing runs until you say so.</span><button class="btn" style="margin-left:auto" onclick="cancelJob('${j.job_id}')"><i class="bi bi-x-lg"></i>Not right</button><button class="btn ink" onclick="confirmJob('${j.job_id}')">Looks right, start <i class="bi bi-arrow-right"></i></button></div>`:""}</div>`,"day 0");
+  const busy=new Set(L.filter(l=>!["step_finished","duplicate_action_skipped","call_specialist","rerun_after_event","approval_ignored"].includes(l.kind)).map(l=>l.day)); const dupDays=new Set();
   for(const l of L){ const d=l.detail?JSON.parse(l.detail):{};
-    const SHOWN=["plan_updated","price_changed","document_missing","document_received","delivery_news","approver_on_leave","approval_escalated","approval_reminder","auto_approved","decision_made","decision_changed","rfi_answered","rfi_reply_unsolicited","conflict_resolved","action_superseded","skill_learned","brief_confirmed","step_finished","step_error","conflict_opened","action_proposed","approved","rejected","reply_classified","duplicate_action_skipped","action_executed"];
+    if(l.kind==="duplicate_action_skipped"){ if(!busy.has(l.day)||dupDays.has(l.day)) continue; dupDays.add(l.day); }
+    const SHOWN=["job_cancelled","plan_updated","price_changed","document_missing","document_received","delivery_news","approver_on_leave","approval_escalated","approval_reminder","auto_approved","decision_made","decision_changed","rfi_answered","rfi_reply_unsolicited","conflict_resolved","action_superseded","skill_learned","brief_confirmed","step_finished","step_error","conflict_opened","action_proposed","approved","rejected","reply_classified","duplicate_action_skipped","action_executed"];
     if(!SHOWN.includes(l.kind)) continue;
     const isRerun=l.kind==="step_finished"&&seenSeq.has(d.step);
     const silent=l.kind==="step_finished"&&(()=>{const s_=j.steps.find(x=>x.seq===d.step);return s_&&(s_.skill==="_offer_skill"||(s_.skill==="_propose_award"&&d.status==="waiting"));})();
@@ -437,13 +439,16 @@ async function job(){
         <div class="muted" style="font-size:12.5px;margin-top:4px">Because: ${esc(d.cause)}</div></div></div>`); }
     else if(l.kind==="rfi_answered") t+=`<div class="note ${d.result==="declined"?"":"r"}"><i class="bi bi-reply"></i>${esc(d.vendor)} answered: “${esc(d.quote)}”</div>`;
     else if(l.kind==="rfi_reply_unsolicited") t+=`<div class="note"><i class="bi bi-shield-exclamation"></i>${esc(d.vendor)} sent an answer to a question I never asked. Held for review, not used.</div>`;
-    else if(l.kind==="conflict_resolved") t+=`<div class="note"><i class="bi bi-check2-circle"></i>Conflict resolved: ${esc(d.summary)}. ${esc(d.note)}.</div>`;
+    else if(l.kind==="conflict_resolved") t+=`<div class="note"><i class="bi bi-check2-circle"></i>Conflict resolved: ${esc(d.summary)}. ${esc((d.note||"").charAt(0).toUpperCase()+(d.note||"").slice(1))}.</div>`;
     else if(l.kind==="action_superseded") t+=`<div class="note"><i class="bi bi-arrow-left-right"></i><span>${d.reason?`Withdrew the request about ${esc(d.vendor)}: ${esc(d.reason)}.`:`Withdrew the pending order to ${esc(d.vendor)}${d.amount_usd?` (${money(d.amount_usd)})`:""}; it's replaced by one to ${esc(d.by)}${d.new_amount_usd?` at ${money(d.new_amount_usd)}`:""}.`}</span></div>`;
     else if(l.kind==="skill_learned") t+=`<div class="note r"><i class="bi bi-stars"></i>Saved as a new skill: <b style="margin:0 3px;color:var(--ink)">${esc(d.name)}</b>. Next time I'll use it directly.</div>`;
+    else if(l.kind==="job_cancelled") t+=U("Not right, cancel this.")+`<div class="note"><i class="bi bi-x-circle"></i><span>Cancelled before anything ran.</span></div>`;
     else if(l.kind==="plan_updated") t+=P(`<div class="mcard dec"><div class="hd"><i class="bi bi-list-ol"></i>Plan updated · v${d.version}</div><div class="bd"><div>Added: <b>${(d.added||[]).map(esc).join(", ")}</b></div><div class="muted" style="font-size:12.5px;margin-top:4px">Because: ${esc(d.reason)}</div></div></div>`);
+    else if(l.kind==="price_changed"&&d.affects===false) t+=`<div class="note"><i class="bi bi-currency-dollar"></i><span>${esc(d.vendor)} changed its price by ${d.delta_usd>0?"+":""}${money(d.delta_usd)}. We didn't order from them, so this doesn't affect our order.</span></div>`;
     else if(l.kind==="price_changed") t+=`<div class="note r"><i class="bi bi-currency-dollar"></i><span>${esc(d.vendor)} changed its price by ${d.delta_usd>0?"+":""}${money(d.delta_usd)}: “${esc(d.quote)}”</span></div>`;
     else if(l.kind==="document_missing") t+=`<div class="note r"><i class="bi bi-file-earmark-x"></i><span>${esc(d.file)} is missing or unreadable (${esc(d.reason)}). I've left that vendor out for now and drafted a request to resend it.</span></div>`;
     else if(l.kind==="document_received") t+=`<div class="note"><i class="bi bi-file-earmark-check"></i><span>${esc(d.file)} arrived again. That vendor is back in the comparison.</span></div>`;
+    else if(l.kind==="delivery_news"&&d.affects===false) t+=`<div class="note"><i class="bi bi-truck"></i><span>Delivery news from ${esc(d.vendor)}: “${esc(d.quote)}” We didn't order from them, so this doesn't affect our order.</span></div>`;
     else if(l.kind==="delivery_news") t+=`<div class="note r"><i class="bi bi-truck"></i><span>Delivery news from ${esc(d.vendor)}: “${esc(d.quote)}”</span></div>`;
     else if(l.kind==="approver_on_leave") t+=`<div class="note"><i class="bi bi-airplane"></i><span>${esc(d.who)} is on leave until day ${esc(d.until_day)}. Approvals that wait more than a day go to ${esc(d.backup)}.</span></div>`;
     else if(l.kind==="approval_escalated") t+=`<div class="note r"><i class="bi bi-arrow-up-right-circle"></i><span>An approval waited ${d.waited_days} day${d.waited_days>1?"s":""} while ${esc(d.from)} is away, so I sent it to ${esc(d.to)}.</span></div>`;
@@ -453,6 +458,7 @@ async function job(){
 
     else if(l.kind==="reply_classified") t+=`<div class="note"><i class="bi bi-envelope-open"></i>Reply about ${esc(d.submittal)}: marked <b style="color:var(--ink);margin:0 3px">${esc(d.status)}</b> in the submittal log. ${esc(d.note)}.</div>`;
     else if(l.kind==="duplicate_action_skipped") t+=`<div class="note"><i class="bi bi-shield-check"></i>This was already done or already waiting for you, so I didn't repeat it.</div>`;
+    else if(l.kind==="conflict_opened"&&/after the order/.test(d.summary||"")) t+=P(`<div class="mcard red"><div class="hd"><i class="bi bi-exclamation-octagon"></i>Price changed after we ordered</div><div class="bd">${esc(d.summary)}. The order was placed at the agreed price, so I won't accept this on my own. I've drafted a reply holding them to it. Your call.</div></div>`);
     else if(l.kind==="conflict_opened") t+=P(`<div class="mcard red"><div class="hd"><i class="bi bi-exclamation-octagon"></i>Specialists disagree</div><div class="bd">${esc(d.summary)}. I won't pass this through as a recommendation; I'll pick the best option that passes every check.</div></div>`);
     else if(l.kind==="action_proposed"){ const a=acts[d.action_id]; const card=P(await actionCard(d.action_id,a));
       if(a && a.status==="pending_approval") pendingCards.push(card); else t+=card; }
@@ -479,7 +485,7 @@ async function job(){
     <div class="thread" id="thread"><div class="tin">${t}</div></div>
     <div class="dock">${composer("jobText",S.pending.some(a=>a.job_id===arg)?"Reply yes to approve, or give Procura a new job…":"Give Procura a new job…",false)}</div></div>
     <aside class="rp">${decHtml}${wiHtml}<h4>Plan <span class="muted" style="font-family:var(--sans);font-size:12px">v${(j.plan_versions||[]).length||1}</span></h4><ul class="chk">${checks}</ul><h4>Sources</h4><div class="doc-l">${docsHtml}</div>
-    <h4>Job</h4><div class="facts"><div><span>Status</span>${STATUS[j.status]}</div><div><span>Simulated day</span>${j.sim_day}</div><div><span>Steps done</span>${j.steps.filter(s=>s.status==="done").length}/${j.steps.length}</div><div><span>Waiting on you</span>${j.pending_approvals.length+j.open_conflicts.length}</div></div>
+    <h4>Job</h4><div class="facts"><div><span>Status</span>${STATUS[j.status]}</div><div><span>Simulated day</span>${j.sim_day}</div><div><span>Steps done</span>${j.steps.filter(s=>s.status==="done").length}/${j.steps.length}</div><div><span>Waiting on you</span>${j.pending_approvals.length+j.open_conflicts.filter(c=>!j.pending_approvals.some(a=>(a.payload||{}).conflict_id===c.id)).length}</div></div>
     <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/ledger"><i class="bi bi-journal-text"></i>Full ledger</a><button class="btn" onclick="showState('${j.job_id}')"><i class="bi bi-database"></i>Saved state</button></div></aside></div>`;
   const th=$("#thread"); th.scrollTop=th.scrollHeight;
 }
@@ -648,6 +654,8 @@ function readReport(){ const r=window._rep; if(!r) return; if(speechSynthesis.sp
     if(j.done.length) parts.push(`Done: ${j.done.slice(-3).join(". ")}.`); parts.push(j.blockers.length?`Blockers: ${j.blockers.join(". ")}.`:"No blockers."); if(j.next_24h.length) parts.push(`Next: ${j.next_24h.join(". ")}.`); }
   $("#readBtn").innerHTML='<i class="bi bi-stop-fill"></i>Stop'; say(parts.join(" ").replace(/\$/g," dollars "),()=>{ const b=$("#readBtn"); if(b) b.innerHTML='<i class="bi bi-volume-up"></i>Read aloud'; }); }
 
+async function cancelJob(id){ const j=S.jobs.find(x=>x.id===id); await post(`/api/jobs/${id}/cancel`); toast("Cancelled. Nothing ran. Try rephrasing the job.");
+  nav("#/home"); setTimeout(()=>{ const t=$("#homeText"); if(t&&j){ t.value=j.text; t.focus(); } },120); }
 async function confirmJob(id){ await post(`/api/jobs/${id}/confirm`); toast("Started"); render(); }
 async function decide(id,ok){ await post(`/api/actions/${id}`,{approve:ok}); toast(ok?"Approved. Done exactly once.":"Declined. Nothing was sent."); render(); }
 async function act(w){ if(w==="reset"&&!confirm("Start the demo from scratch?")) return; const r=await post("/api/"+w);

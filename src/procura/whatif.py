@@ -1,6 +1,7 @@
 """What-if simulator: re-runs the deterministic checks and the award rule on changed inputs,
 without touching the real job. Uses the same decide() as the live job."""
 from __future__ import annotations
+import re
 
 import copy
 from datetime import date
@@ -38,8 +39,14 @@ def simulate(engine, jid: str, changes: dict) -> dict:
     if excluded:
         said.append("without " + ", ".join(sorted(excluded)))
         orig = sim.bids
-        sim.bids = lambda p, _o=orig: [b for b in _o(p) if b["vendor"] not in excluded]
-    scen = _run(sim, today, package)
+        def _out(v, _ex=excluded):
+            base = re.sub(r"\s*\(.*?\)", "", v).strip().lower()
+            return any(base == re.sub(r"\s*\(.*?\)", "", x).strip().lower() for x in _ex)
+        sim.bids = lambda p, _o=orig: [b for b in _o(p) if not _out(b["vendor"])]
+    if excluded and not sim.bids(package):
+        scen = {"vendors": {}, "pick": None}
+    else:
+        scen = _run(sim, today, package)
 
     rows = []
     for v, b in base["vendors"].items():
@@ -58,7 +65,8 @@ def simulate(engine, jid: str, changes: dict) -> dict:
         verdict = (f"The award would move from {bp['vendor'] if bp else 'no vendor'} to {sp['vendor']} "
                    f"at ${sp['true_total_usd']:,}.")
     else:
-        verdict = f"No vendor would pass. {bp['vendor']} would no longer qualify."
+        verdict = ("No vendors left to choose from." if excluded and not scen["vendors"]
+                   else f"No vendor would pass. {bp['vendor']} would no longer qualify.")
     return {"changes": said, "verdict": verdict,
             "before": {"vendor": bp["vendor"], "amount_usd": bp["true_total_usd"]} if bp else None,
             "after": {"vendor": sp["vendor"], "amount_usd": sp["true_total_usd"]} if sp else None,
