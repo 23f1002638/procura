@@ -1,4 +1,4 @@
-"""Approval rules: what Procura may do on its own, set by the project manager.
+"""Approval rules: what Clerk of Works may do on its own, set by the project manager.
 
 Modes: "ask" (default, a person approves), "auto" (allowed by the PM's rule, logged as such).
 Purchase orders are locked to "ask": an order commits money and cannot be undone, so a person

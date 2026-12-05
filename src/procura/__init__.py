@@ -1,4 +1,4 @@
-"""Procura: a general-purpose construction job agent."""
+"""Clerk of Works: a general-purpose construction job agent."""
 import os as _os
 from pathlib import Path as _Path
 

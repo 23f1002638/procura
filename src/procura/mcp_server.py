@@ -1,4 +1,4 @@
-"""Procura as an MCP server, so Amber (or any MCP client) can call it.
+"""Clerk of Works as an MCP server, so Amber (or any MCP client) can call it.
 
 Run:  procura-mcp            (stdio)
 """
@@ -10,7 +10,7 @@ from .config import make_engine
 from .report import daily_report as _daily_report
 
 server = MCPServer("procura", instructions=(
-    "Procura runs construction project jobs end to end. Start a job in plain English, "
+    "Clerk of Works runs construction project jobs end to end. Start a job in plain English, "
     "confirm the brief, then check status, approve actions and send events. "
     "Irreversible actions always wait for approval."))
 engine = make_engine()
@@ -24,7 +24,7 @@ def start_job(text: str) -> dict:
 
 @server.tool()
 def confirm_brief(job_id: str) -> dict:
-    """Confirm a job's brief so Procura starts working on it."""
+    """Confirm a job's brief so Clerk of Works starts working on it."""
     return engine.confirm_brief(job_id)
 
 
@@ -42,7 +42,7 @@ def approve_action(action_id: str, approve: bool = True, approver: str = "pm") -
 
 @server.tool()
 def send_event(kind: str, payload: dict, job_id: str | None = None) -> dict:
-    """Tell Procura something happened: reply_received, date_slipped, new_document, tool_failure."""
+    """Tell Clerk of Works something happened: reply_received, date_slipped, new_document, tool_failure."""
     eid = engine.send_event(kind, payload, job_id)
     if job_id:
         return {"event_id": eid, "job": engine.run(job_id)}

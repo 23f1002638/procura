@@ -4,7 +4,7 @@ PROCURA_LLM chooses the provider:
   auto (default)  Claude if ANTHROPIC_API_KEY is set, else Ollama if it is running on this machine, else off
   ollama          a free, open model running locally (nothing leaves the machine)
   anthropic       Claude via the API
-  off             no model: Procura uses its built-in rules only
+  off             no model: Clerk of Works uses its built-in rules only
 PROCURA_OFFLINE=1 also forces "off".
 
 Whatever the provider, the caller's checks still apply: extracted values must be found on the cited

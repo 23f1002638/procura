@@ -1,8 +1,10 @@
-# Procura
+# Clerk of Works
 
 **A general-purpose construction job agent, built for Kaya AI's Grand Challenge (Track 01: Amber General Intelligence).**
 
-Give Procura a job in plain English. It plans the steps, gathers context, calls specialist agents, checks their work against each other, asks a human before anything irreversible, keeps going over days, and reports every morning on what's done, what's blocked and what's next.
+Give Clerk of Works a job in plain English. It plans the steps, gathers context, calls specialist agents, checks their work against each other, asks a human before anything irreversible, keeps going over days, and reports every morning on what's done, what's blocked and what's next.
+
+> The name comes from the clerk of works, the person on a building site who checks the work, keeps the records and chases what's late. The command and Python package are still called `procura`.
 
 > All project data in `data/project_alpha` is synthetic and made for this hackathon. No real vendors, prices or people.
 
@@ -33,14 +35,14 @@ A single-page workspace (FastAPI + Bootstrap 5, all assets bundled, works offlin
 
 ## Free and private: run the AI on your own computer
 
-Procura works with no AI model at all (built-in rules), and gets smarter with one. The default is a **free, open
+Clerk of Works works with no AI model at all (built-in rules), and gets smarter with one. The default is a **free, open
 model running locally through [Ollama](https://ollama.com)**: no API key, no cost, and no project data leaves the
 machine, which suits owners and government projects that can't use a public cloud.
 
 ```bash
 # 1. install Ollama from ollama.com (or: brew install ollama), then:
 ollama pull qwen2.5:3b      # ~2 GB; for sharper answers use qwen2.5:7b and set OLLAMA_MODEL=qwen2.5:7b in .env
-# 2. run Procura as usual; it finds Ollama automatically
+# 2. run Clerk of Works as usual; it finds Ollama automatically
 procura ui
 ```
 
@@ -77,9 +79,9 @@ Example client config:
 | `job_state` | The job's full saved state, as used to resume after a restart |
 | `job_ledger` | Every step, specialist call, approval and action |
 
-## What makes Procura different
+## What makes Clerk of Works different
 
-1. **Clarification loop (RFIs).** When the cheapest vendor misses the spec, Procura drafts a question to that vendor
+1. **Clarification loop (RFIs).** When the cheapest vendor misses the spec, Clerk of Works drafts a question to that vendor
    (for approval) and holds the order. The reply ("65 kA for +$9,000") becomes evidence, the bids are re-checked and
    the decision can change. Silent vendors time out after 3 days; replies to questions never asked are not trusted.
 2. **Decision history.** Every recommendation is versioned with its cause and evidence:
@@ -88,14 +90,14 @@ Example client config:
 3. **What-if simulator.** Change the deadline, budget or leave vendors out and see how the award would change,
    vendor by vendor. Same decision rule as the live job (`decide.py`); the real job is never touched.
 4. **Solves jobs it was never built for.** For a new question ("Which deliveries next week clash with the crane
-   schedule?") Procura combines safe building blocks (load, window, join, time overlap, select) over the project's
+   schedule?") Clerk of Works combines safe building blocks (load, window, join, time overlap, select) over the project's
    tables, shows its working, cites the exact rows, and offers to save the recipe as a new skill. Recipes are data,
    never generated code. Truly out-of-scope jobs still get an honest "no skill for this".
 
-5. **Skill Builder.** Anyone can teach Procura a new kind of job without code: describe it in plain English, check
+5. **Skill Builder.** Anyone can teach Clerk of Works a new kind of job without code: describe it in plain English, check
    the drafted steps (or build them from dropdowns), test them on the project's real tables with row-level sources,
    and save. The planner uses the new skill for matching jobs from then on.
-6. **Approval rules.** The PM decides what Procura may do alone (chase emails, vendor questions, saving skills).
+6. **Approval rules.** The PM decides what Clerk of Works may do alone (chase emails, vendor questions, saving skills).
    Everything starts at "ask me"; every automatic action is logged with the rule that allowed it. Purchase orders are
    locked to "ask" in the engine itself: they commit money and cannot be undone.
 7. **Voice.** Speak a job into any message box, approve or decline by voice ("approve"), and have the morning report
@@ -176,7 +178,7 @@ procura eval        # 2 tiers x 30 freshly generated cases + safety + reply test
 
 Cases are generated at run time with random vendors, prices, ratings, delivery times, exclusions and wrong totals,
 written as PDFs in three layouts. The **hard** tier words each quote differently (e.g. "Interrupting rating: 65 kAIC",
-"USD 298,000.00", "Not included"). Answer keys come from the generator, not from Procura.
+"USD 298,000.00", "Not included"). Answer keys come from the generator, not from Clerk of Works.
 
 Latest offline run (no API key, 60 cases, 180 quotes): **0 wrong awards**, 0 unapproved actions, 0 duplicate sends
 across 5 forced restarts, 739/739 citations verified on the cited page. In the hard tier, 14/30 cases were escalated

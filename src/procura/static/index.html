@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Procura</title>
+<title>Clerk of Works</title>
 <link href="/static/vendor/fonts.css" rel="stylesheet">
 <link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">
 <style>
@@ -27,7 +27,7 @@ button{font-family:inherit;cursor:pointer}
 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);height:100vh}
 .side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .side-top{padding:18px 16px 10px}
-.logo{font-family:var(--serif);font-size:28px;line-height:1;display:block;padding:2px 6px 16px}
+.logo{font-family:var(--serif);font-size:28px;line-height:1;display:block;padding:2px 6px 16px;white-space:nowrap}
 .logo b{color:var(--red);font-weight:400}
 .newjob{width:100%;display:flex;align-items:center;gap:8px;justify-content:center;background:var(--ink);color:var(--paper);border:0;border-radius:10px;padding:10px;font-weight:600;font-size:13.5px}
 .newjob:hover{background:#000}
@@ -255,7 +255,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="shell">
   <aside class="side">
     <div class="side-top">
-      <a class="logo" href="/">Procura<b>.</b></a>
+      <a class="logo" href="/">Clerk of Works<b>.</b></a>
       <button class="newjob" onclick="nav('#/home');setTimeout(()=>document.querySelector('#homeText')?.focus(),50)"><i class="bi bi-plus-lg"></i>New job</button>
     </div>
     <nav class="nav" id="nav">
@@ -326,7 +326,7 @@ async function render(){
 
 function composer(id,placeholder,big=true){
   return `<div class="composer"><textarea id="${id}" rows="${big?2:1}" placeholder="${placeholder}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submit('${id}')}"></textarea>
-    <div class="bar"><span class="muted" style="font-size:12px"><i class="bi bi-shield-check"></i> Procura asks before anything irreversible</span><button class="mic" style="margin-left:auto" title="Speak (Chrome)" onclick="dictate('${id}',this)"><i class="bi bi-mic"></i></button><button class="send" style="margin-left:0" onclick="submit('${id}')"><i class="bi bi-arrow-up"></i></button></div></div>`;
+    <div class="bar"><span class="muted" style="font-size:12px"><i class="bi bi-shield-check"></i> Clerk of Works asks before anything irreversible</span><button class="mic" style="margin-left:auto" title="Speak (Chrome)" onclick="dictate('${id}',this)"><i class="bi bi-mic"></i></button><button class="send" style="margin-left:0" onclick="submit('${id}')"><i class="bi bi-arrow-up"></i></button></div></div>`;
 }
 async function submit(id){ const el=$("#"+id); const t=el.value.trim(); if(!t) return;
   if(route==="job" && /^(yes|approve|go ahead|ok)\b/i.test(t)){ const p=S.pending.filter(a=>a.job_id===arg); if(p.length){ for(const a of p) await post(`/api/actions/${a.id}`,{approve:true}); toast(`Approved ${p.length}. Done exactly once.`); return render(); } }
@@ -336,8 +336,8 @@ async function submit(id){ const el=$("#"+id); const t=el.value.trim(); if(!t) r
 async function home(){
   const need=S.pending, active=[...S.jobs].reverse();
   const hr=new Date().getHours(); const greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
-  $("#main").innerHTML=`<div class="page fadein"><div class="hero"><div class="caps">Project Alpha · sample data center</div><h1 style="margin-top:12px">${greet}. What should<br>Procura do?</h1>
-    <p>Describe a job the way you'd hand it to a colleague. Procura plans it, gathers evidence, and asks you before acting.</p></div>
+  $("#main").innerHTML=`<div class="page fadein"><div class="hero"><div class="caps">Project Alpha · sample data center</div><h1 style="margin-top:12px">${greet}. What should<br>Clerk of Works do?</h1>
+    <p>Describe a job the way you'd hand it to a colleague. Clerk of Works plans it, gathers evidence, and asks you before acting.</p></div>
     <div style="max-width:760px;margin:0 auto">${composer("homeText","e.g. Chase every submittal more than a week late…")}
     <div class="chips">${S.demo_jobs.map((d,i)=>`<button class="chip" onclick="$('#homeText').value=S.demo_jobs[${i}].text;$('#homeText').focus()"><b>${esc(d.title)}</b> · ${esc(d.tag)}</button>`).join("")}</div></div>
     <div class="home-grid">
@@ -355,7 +355,7 @@ const approvalLi=a=>`<div class="li" onclick="nav('#/job/${a.job_id}')"><div cla
 
 /* JOBS */
 async function jobs(){
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Jobs</h1><p>Every job Procura is running, and where it stands.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/home')"><i class="bi bi-plus-lg"></i>New job</button></div>
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Jobs</h1><p>Every job Clerk of Works is running, and where it stands.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/home')"><i class="bi bi-plus-lg"></i>New job</button></div>
   <div class="card">${S.jobs.length?`<table class="tbl"><tr><th>Job</th><th>Status</th><th class="n">Progress</th><th class="n">Needs you</th><th class="n">Day</th></tr>
   ${[...S.jobs].reverse().map(j=>`<tr class="click" onclick="nav('#/job/${j.id}')"><td><div style="font-weight:500">${esc(j.text)}</div><div class="muted mono" style="font-size:11.5px">${j.id}</div></td><td>${badge(j.status)}</td><td class="n">${j.steps_done}/${j.steps}</td><td class="n ${j.approvals||j.conflicts?"x":""}">${j.approvals+j.conflicts||"—"}</td><td class="n">${j.sim_day}</td></tr>`).join("")}</table>`:`<div class="empty">No jobs yet.</div>`}</div></div>`;
 }
@@ -388,7 +388,7 @@ async function job(){
   const awaiting=j.status==="awaiting_brief_confirmation"; const stepBy=Object.fromEntries(j.steps.map(s=>[s.id,s]));
   const brief=Object.entries(j.brief).filter(([k])=>!["job","planner","planner_note"].includes(k));
   const acts=Object.fromEntries(j.actions.map(a=>[a.id,a]));
-  const P=(body,meta="")=>`<div class="msg fadein"><div class="av p">P</div><div class="mb"><div class="who">Procura<span>${meta}</span></div>${body}</div></div>`;
+  const P=(body,meta="")=>`<div class="msg fadein"><div class="av p">C</div><div class="mb"><div class="who">Clerk of Works<span>${meta}</span></div>${body}</div></div>`;
   const U=(t,meta="")=>`<div class="msg fadein"><div class="av u">You</div><div class="mb"><div class="who">You<span>${meta}</span></div><div class="bubble-u">${esc(t)}</div></div></div>`;
   let t="", lastDay=0; const seenSeq=new Set(); const pendingCards=[]; let buf=[];
   const flush=()=>{ if(buf.length){ t+=`<div class="note"><i class="bi bi-arrow-repeat"></i><span>New information, so I re-ran: ${buf.join(" · ")}.</span></div>`; buf=[]; } };
@@ -483,7 +483,7 @@ async function job(){
     <button class="btn ink" style="margin-top:12px;width:100%;justify-content:center" onclick="runWhatIf('${j.job_id}')"><i class="bi bi-lightning"></i>Simulate</button><div id="wiRes"></div></div>`:"";
   $("#main").innerHTML=`<div class="job"><div class="thread-wrap"><div class="jh">${badge(j.status)}<div class="t">${esc(j.text)}</div><span class="muted mono" style="margin-left:auto;font-size:11.5px;white-space:nowrap">${j.job_id}</span></div>
     <div class="thread" id="thread"><div class="tin">${t}</div></div>
-    <div class="dock">${composer("jobText",S.pending.some(a=>a.job_id===arg)?"Reply yes to approve, or give Procura a new job…":"Give Procura a new job…",false)}</div></div>
+    <div class="dock">${composer("jobText",S.pending.some(a=>a.job_id===arg)?"Reply yes to approve, or give Clerk of Works a new job…":"Give Clerk of Works a new job…",false)}</div></div>
     <aside class="rp">${decHtml}${wiHtml}<h4>Plan <span class="muted" style="font-family:var(--sans);font-size:12px">v${(j.plan_versions||[]).length||1}</span></h4><ul class="chk">${checks}</ul><h4>Sources</h4><div class="doc-l">${docsHtml}</div>
     <h4>Job</h4><div class="facts"><div><span>Status</span>${STATUS[j.status]}</div><div><span>Simulated day</span>${j.sim_day}</div><div><span>Steps done</span>${j.steps.filter(s=>s.status==="done").length}/${j.steps.length}</div><div><span>Waiting on you</span>${j.pending_approvals.length+j.open_conflicts.filter(c=>!j.pending_approvals.some(a=>(a.payload||{}).conflict_id===c.id)).length}</div></div>
     <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/ledger"><i class="bi bi-journal-text"></i>Full ledger</a><button class="btn" onclick="showState('${j.job_id}')"><i class="bi bi-database"></i>Saved state</button></div></aside></div>`;
@@ -515,7 +515,7 @@ async function approvals(){
      ${m?`<div style="padding:14px 18px"><div class="mail" style="margin:0">${esc(p.body)}</div></div>`:a.kind==="save_skill"?`<div style="padding:14px 18px" class="muted">${esc(p.description)}</div>`:""}
      <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="decide('${a.id}',false)">Decline</button><button class="btn redb" onclick="decide('${a.id}',true)">Approve</button></div></div>`}).join("")||`<div class="card empty">All caught up. Nothing is waiting on you.</div>`}
    ${S.history.length?`<div class="caps" style="margin:26px 0 10px">Recently decided</div><div class="card">${S.history.slice().reverse().map(a=>`<div class="li" style="cursor:default"><div class="ic"><i class="bi ${a.status==="executed"?"bi-check2":"bi-x"}"></i></div><div><div class="t">${esc(a.payload.subject||a.payload.title||"PO to "+a.payload.vendor)}</div><div class="s">${a.status==="executed"?"Approved and done":"Declined"} · ${esc(a.by||"")}</div></div></div>`).join("")}</div>`:""}</div>
-   <div><div class="caps" style="margin-bottom:10px;text-align:center">Same approvals, on your phone</div><div class="phone"><div class="screen"><div class="wa"><div class="a">P</div><div><b>Procura</b><div style="font-size:11px;opacity:.7">Project Alpha · mock WhatsApp</div></div></div>
+   <div><div class="caps" style="margin-bottom:10px;text-align:center">Same approvals, on your phone</div><div class="phone"><div class="screen"><div class="wa"><div class="a">C</div><div><b>Clerk of Works</b><div style="font-size:11px;opacity:.7">Project Alpha · mock WhatsApp</div></div></div>
      <div class="chat">${S.history.map(a=>`<div class="b me"><b>${a.status==="executed"?"Yes":"No"}</b> · <span style="color:#54656f">${esc((a.payload.subject||a.payload.title||"PO to "+a.payload.vendor).replace("Overdue submittal ",""))}</span></div>`).join("")}${S.pending.map(a=>{const p=a.payload;return `<div class="b"><b>${{send_email:"May I send this email?",send_rfi:"May I ask this vendor?",issue_purchase_order:"May I issue this PO?",save_skill:"May I save a new skill?"}[a.kind]||"May I?"}</b><br>${alabel(a)}<div class="qr"><span onclick="decide('${a.id}',true)">Approve</span><span onclick="decide('${a.id}',false)">Decline</span></div></div>`}).join("")||`<div class="b">All caught up.</div>`}</div></div></div></div>
   </div></div>`;
 }
@@ -542,7 +542,7 @@ async function ledger(){
 /* SKILLS */
 async function skills(){
   const sk=await api("/api/skills");
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Skills</h1><p>The specialists Procura can call. Each one is a config file in <span class="mono">skills/</span>, so a new kind of job means a new skill, not a new agent.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/skills/new')"><i class="bi bi-plus-lg"></i>Create a skill</button></div>
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Skills</h1><p>The specialists Clerk of Works can call. Each one is a config file in <span class="mono">skills/</span>, so a new kind of job means a new skill, not a new agent.</p></div><button class="btn ink" style="margin-left:auto" onclick="nav('#/skills/new')"><i class="bi bi-plus-lg"></i>Create a skill</button></div>
   <div class="grid3">${sk.map(s=>`<div class="card skill"><div style="display:flex;gap:6px"><span class="tag ${s.action_class==="irreversible"?"r":""}">${s.action_class==="irreversible"?"Needs approval":"Read only"}</span>${s.mock?`<span class="tag">Mock</span>`:""}${s.created_by?`<span class="tag r">Created by you</span>`:s.recipe?`<span class="tag r">Learned</span>`:""}</div>
    <h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><div class="muted" style="font-size:12px;margin-top:12px"><b style="color:var(--ink2)">Returns:</b> ${esc(s.outputs)}</div>${s.recipe?`<ol class="work" style="margin-top:10px">${s.recipe.map(x=>`<li style="font-size:12.5px">${esc(x.op)}${x.table?" · "+esc(x.table):""}${x.on?" on "+esc(x.on):""}</li>`).join("")}</ol>${s.learned_from?`<div class="muted" style="font-size:12px">Learned from <a href="#/job/${s.learned_from}" style="border-bottom:1px dotted">${esc(s.learned_from)}</a></div>`:""}`:""}<div class="mono muted" style="font-size:11px;margin-top:8px">${esc(s.name)}</div></div>`).join("")}
    <div class="card skill" style="border-style:dashed;background:transparent;cursor:pointer" onclick="nav('#/skills/new')"><span class="tag">Add your own</span><h3>Create a skill</h3><p>Describe it in plain English or build it from safe steps, test it on the project's real data, and save it. No code.</p></div></div></div>`;
@@ -552,7 +552,7 @@ async function skills(){
 async function docs(){
   const d=await api("/api/documents");
   const ic=t=>t==="PDF"?"bi-file-earmark-pdf":t==="CSV"?"bi-filetype-csv":"bi-filetype-json";
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Documents</h1><p>Project Alpha's files: quotes, the spec, logs and the schedule. All synthetic sample data. Procura cites these down to the page.</p></div></div>
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Documents</h1><p>Project Alpha's files: quotes, the spec, logs and the schedule. All synthetic sample data. Clerk of Works cites these down to the page.</p></div></div>
   <div class="card"><table class="tbl"><tr><th>Name</th><th>Kind</th><th>Type</th><th class="n">Size</th><th></th></tr>
   ${d.map(x=>`<tr class="click" onclick="window.open('/docs/${x.path}','_blank')"><td><i class="bi ${ic(x.type)} ${x.type==="PDF"?"red":"muted"}" style="margin-right:8px"></i><b style="font-weight:500">${esc(x.name)}</b><div class="muted mono" style="font-size:11px;margin-left:24px">${esc(x.path)}</div></td><td>${x.kind}</td><td>${x.type}</td><td class="n">${(x.bytes/1024).toFixed(1)} KB</td><td class="n"><i class="bi bi-box-arrow-up-right muted"></i></td></tr>`).join("")}</table></div></div>`;
 }
@@ -576,7 +576,7 @@ async function showState(jid){ const st=await api(`/api/jobs/${jid}/state`);
 /* RULES */
 async function rules(){
   const P=await api("/api/policies"); const L=(await api("/api/ledger")).filter(l=>l.kind==="auto_approved"||l.kind==="rule_changed").reverse().slice(0,8);
-  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Approval rules</h1><p>Decide what Procura may do on its own. Everything starts at “Ask me”. Every automatic action is logged with the rule that allowed it.</p></div></div>
+  $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Approval rules</h1><p>Decide what Clerk of Works may do on its own. Everything starts at “Ask me”. Every automatic action is logged with the rule that allowed it.</p></div></div>
   <div class="card">${P.map(r=>`<div class="rule"><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(r.label)} ${r.locked?`<i class="bi bi-lock-fill muted" style="font-size:12px"></i>`:""}</div><div class="muted" style="font-size:13px">${esc(r.help)}</div></div>
     <div class="seg"><button class="${r.mode==="ask"?"on":""}" onclick="setRule('${r.kind}','ask')">Ask me</button><button class="${r.mode==="auto"?"on":""}" ${r.modes.includes("auto")?"":"disabled title='Purchase orders always need a person'"} onclick="setRule('${r.kind}','auto')">Automatic</button></div></div>`).join("")}</div>
   <div class="caps" style="margin:28px 0 10px">Recent rule activity</div><div class="card">${L.map(l=>{const d=JSON.parse(l.detail||"{}");return `<div class="li" style="cursor:default"><div class="ic"><i class="bi ${l.kind==="auto_approved"?"bi-lightning":"bi-sliders"}"></i></div><div><div class="t">${l.kind==="auto_approved"?`Done automatically: ${esc(d.rule||(AK[d.kind]||[,d.kind])[1])}`:`Rule changed: ${esc(d.label)} → ${d.mode==="auto"?"Automatic":"Ask me"}`}</div><div class="s">${l.job_id?`<a href="#/job/${l.job_id}">${l.job_id}</a> · `:""}${l.at.slice(11,19)}</div></div></div>`}).join("")||`<div class="empty">No automatic actions yet.</div>`}</div></div>`;
@@ -591,7 +591,7 @@ const OPNAME={load:"Read a table",window:"Keep next N days",filter:"Keep rows wh
 const CMPS=[["eq","is"],["ne","is not"],["contains","contains"],["gt","more than"],["lt","less than"],["before","before"],["after","after"]];
 async function builder(){
   B.tables=await api("/api/tables"); if(!B.steps.length) B.steps=[{op:"load",table:B.tables[0]?.name}];
-  $("#main").innerHTML=`<div class="page fadein" style="max-width:1180px"><div class="ph"><div><a class="muted" href="#/skills" style="font-size:13px">← Skills</a><h1 style="margin-top:6px">Create a skill</h1><p>Teach Procura a new kind of job. Describe it, check the steps, test it on real data, then save. No code.</p></div></div>
+  $("#main").innerHTML=`<div class="page fadein" style="max-width:1180px"><div class="ph"><div><a class="muted" href="#/skills" style="font-size:13px">← Skills</a><h1 style="margin-top:6px">Create a skill</h1><p>Teach Clerk of Works a new kind of job. Describe it, check the steps, test it on real data, then save. No code.</p></div></div>
   <div class="bld"><div>
    <div class="caps" style="margin-bottom:8px">1 · Describe it</div>
    <div class="composer" style="padding:10px 12px 8px"><textarea id="bText" rows="2" placeholder="e.g. Which purchase orders arrive after their activity starts?"></textarea>

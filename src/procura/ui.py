@@ -1,4 +1,4 @@
-"""Procura job workspace: a small JSON API + one static page (Bootstrap 5).
+"""Clerk of Works job workspace: a small JSON API + one static page (Bootstrap 5).
 
 Run:  procura ui        -> http://localhost:8501
 """
@@ -48,7 +48,7 @@ class _State:
 
 
 S = _State()
-app = FastAPI(title="Procura")
+app = FastAPI(title="Clerk of Works")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

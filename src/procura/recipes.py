@@ -1,4 +1,4 @@
-"""Safe recipes: Procura answers new questions by combining a few fixed building blocks
+"""Safe recipes: Clerk of Works answers new questions by combining a few fixed building blocks
 over the project's tables. Recipes are data (JSON), never code, so they are safe to run and save.
 
 Building blocks:

@@ -144,7 +144,7 @@ class Engine:
         return out
 
     def state(self, jid: str) -> dict:
-        """Everything Procura needs to resume this job after a restart, as one document."""
+        """Everything Clerk of Works needs to resume this job after a restart, as one document."""
         job = self.store.job(jid)
         last = self.store.ledger(jid)
         return {
@@ -161,7 +161,7 @@ class Engine:
             "approval_rules": __import__("procura.policy", fromlist=["get"]).get(self.store),
             "approvers": self.store.get_setting("approvers", {}),
             "ledger": {"entries": len(last), "last": last[-1]["kind"] if last else None},
-            "resume": "On restart, Procura reloads this state, skips finished steps and checks each action's idempotency key "
+            "resume": "On restart, Clerk of Works reloads this state, skips finished steps and checks each action's idempotency key "
                       "before doing anything, so nothing is repeated.",
         }
 

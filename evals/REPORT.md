@@ -1,9 +1,9 @@
-# Procura evaluation report
+# Clerk of Works evaluation report
 
-Two tiers of 30 freshly generated cases each (seeds 1-30), 3 vendor quotes per case as PDF. Planner and extraction: **offline rules**. Answer keys come from the generator, independently of Procura's code.
+Two tiers of 30 freshly generated cases each (seeds 1-30), 3 vendor quotes per case as PDF. Planner and extraction: **offline rules**. Answer keys come from the generator, independently of Clerk of Works' code.
 
 - **Standard**: quotes use wording the offline extractor knows.
-- **Hard**: each vendor words things its own way ("Interrupting rating: 65 kAIC", "Bus ampacity", "USD 298,000.00", "Not included" instead of "Exclusions"). This tests what happens with documents Procura was not written for.
+- **Hard**: each vendor words things its own way ("Interrupting rating: 65 kAIC", "Bus ampacity", "USD 298,000.00", "Not included" instead of "Exclusions"). This tests what happens with documents Clerk of Works was not written for.
 
 ## Decisions
 

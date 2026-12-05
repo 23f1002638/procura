@@ -77,7 +77,7 @@ class Project:
         return self.meta.get("allowances", {})
 
     def submittals(self) -> list[dict]:
-        """The submittal log as it stands now: the file plus every update Procura has recorded."""
+        """The submittal log as it stands now: the file plus every update Clerk of Works has recorded."""
         if not self.has("submittals.csv"):
             return []
         ov = self.overlays.get("submittal", {})
