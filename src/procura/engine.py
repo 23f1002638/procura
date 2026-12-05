@@ -380,10 +380,11 @@ class Engine:
         if not comp.get("recipe"):
             return Result(step="_offer_skill", confidence=1.0)
         q = inputs.get("question", "")
-        stop = {"which", "what", "the", "with", "next", "week", "this", "and", "for", "are", "any", "our", "does", "do"}
+        stop = {"which", "what", "the", "with", "next", "week", "this", "and", "for", "are", "any", "our", "does", "do",
+                "also", "have", "has", "still", "who", "that", "they", "from", "there", "been", "into", "them", "their"}
         words = [w for w in re.findall(r"[a-z]+", q.lower()) if len(w) > 2 and w not in stop]
         name = "learned_" + "_".join(words[:3])
-        payload = {"name": name, "title": q.rstrip("?")[:60], "description": "Learned skill: " + "; ".join(comp["steps"]),
+        payload = {"name": name, "title": q.rstrip("?")[:90], "description": "Learned skill: " + "; ".join(comp["steps"]),
                    "keywords": sorted(set(words))[:8], "recipe": comp["recipe"], "learned_from": ctx.job_id,
                    "subject": f"Save as a new skill: {q.rstrip('?')}"}
         aid, _ = self._propose(ctx.job_id, ctx.step_id, f"skill:{name}", "save_skill", "irreversible", payload)
@@ -654,9 +655,14 @@ class Engine:
                                         state=ES.MISSING, severity="high", sources=srcs))
             else:
                 findings.append(Finding(text=f"{sid}: chased on day {first}, no reply yet", state=ES.PARTIAL, sources=srcs))
+        declined = sorted({a["payload"]["source"]["row"] for a in self.store.actions(jid, "rejected")
+                           if a["kind"] == "send_email" and (a["payload"].get("source") or {}).get("row")} - set(chased))
+        for sid in declined:
+            findings.append(Finding(text=f"{sid}: you chose not to chase it, so I left it alone",
+                                    sources=[Source(type="submittal_log", ref="submittals.csv (live)", row=sid)]))
         done = not open_items
         return Result(step="_track_replies", status="ok" if done else "waiting", confidence=0.9, findings=findings,
-                      data={"chased": chased, "still_open": open_items},
+                      data={"chased": chased, "still_open": open_items, "declined": declined},
                       next_action=None if done else f"Waiting on {', '.join(open_items)}")
 
     # ------------------------------------------------------------ approvals

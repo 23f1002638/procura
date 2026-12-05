@@ -193,6 +193,19 @@ def compose_offline(text: str, root: Path) -> list[dict] | None:
                 return [{"op": "load", "table": a}, {"op": "load", "table": b},
                         {"op": "join", "left": a, "right": b, "left_on": lk, "right_on": rk, "as": "matched"},
                         {"op": "compare", "table": "matched", "left": f"{a}.{left}", "cmp": cmp, "right": f"{b}.{right}"}]
+    if len(names) == 2 and re.search(r"\b(also have|that have|who have|which have|that also|who also|with an?)\b", text, re.I):
+        a, b = names        # "A ... for vendors who also have a B": keep A rows that have a matching B row
+        shared = [c for c in T[a]["columns"] if c in T[b]["columns"] and c not in ("id", "status")]
+        key = next((c for c in shared if re.search(rf"\b{c}s?\b", text, re.I)), None)
+        if not key and (link := _link(T[a], T[b])):
+            key = link
+        if key:
+            lk, rk = key if isinstance(key, tuple) else (key, key)
+            recipe = [{"op": "load", "table": a}, {"op": "load", "table": b}]
+            if "status" in T[a]["columns"] and re.search(r"\b(open|outstanding|pending|not received)\b", text, re.I):
+                recipe.append({"op": "filter", "table": a, "col": "status", "cmp": "ne", "value": "received"})
+            recipe.append({"op": "join", "left": a, "right": b, "left_on": lk, "right_on": rk, "as": "matched"})
+            return recipe
     if len(names) != 2 or not re.search(r"\b(clash|clashes|overlap|conflict|collide|same time)\b", text, re.I):
         return None
     a, b = names

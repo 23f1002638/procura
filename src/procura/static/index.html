@@ -86,6 +86,12 @@ button{font-family:inherit;cursor:pointer}
 .send{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:16px}
 .send:hover{background:var(--red)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.glance{border-top:1px solid rgba(255,255,255,.12);padding:6px 0}.glance a{display:flex;gap:10px;align-items:baseline;padding:8px 18px;color:#f3ede4;font-size:13.5px;text-decoration:none}.glance a:hover{background:rgba(255,255,255,.06)}
+.glance .dot{width:8px;height:8px;border-radius:50%;background:#c9bfae;flex:none;transform:translateY(-1px)}.glance .dot.r{background:#e0533f}.glance .dot.g{background:#7fb07a}.glance .nx{margin-left:auto;opacity:.65;font-size:12.5px;text-align:right;max-width:45%}
+.wv{margin-top:10px;font-size:12.5px}.bars{position:relative;margin-top:4px}.bars .b0,.bars .b1{height:7px;border-radius:4px}.bars .b0{background:#ddd3c3}.bars .b1{background:var(--ink);margin-top:3px}.bars .b1.no{background:#c9bfae}.bars .b1.win{background:var(--red)}
+.bars .bud{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1.5px dashed var(--red)}.lg{display:inline-block;width:12px;height:6px;border-radius:3px;margin:0 3px 0 8px;vertical-align:middle}.lg.b0{background:#ddd3c3}.lg.b1{background:var(--ink)}.lg.bud{border-left:1.5px dashed var(--red);width:0;border-radius:0;height:10px}
+.chat .sys{margin:6px auto;max-width:92%;background:#fff3c4;color:#54656f;font-size:11px;padding:5px 9px;border-radius:7px;text-align:center}.chat .b.escb{border-left:3px solid var(--red)}.chat .et{color:var(--red);font-size:10.5px;font-weight:600;margin-bottom:3px}
+.hint{display:flex;gap:10px;align-items:flex-start;margin:18px auto 0;padding:12px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--ink2);text-align:left}.hint i{color:var(--red);margin-top:2px}
 .chip{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:13px;background:transparent;color:var(--ink2);text-align:left}
 .chip:hover{border-color:var(--ink);color:var(--ink)}
 .chip b{font-weight:600;color:var(--ink)}
@@ -339,7 +345,8 @@ async function home(){
   $("#main").innerHTML=`<div class="page fadein"><div class="hero"><div class="caps">Project Alpha · sample data center</div><h1 style="margin-top:12px">${greet}. What should<br>Clerk of Works do?</h1>
     <p>Describe a job the way you'd hand it to a colleague. Clerk of Works plans it, gathers evidence, and asks you before acting.</p></div>
     <div style="max-width:760px;margin:0 auto">${composer("homeText","e.g. Chase every submittal more than a week late…")}
-    <div class="chips">${S.demo_jobs.map((d,i)=>`<button class="chip" onclick="$('#homeText').value=S.demo_jobs[${i}].text;$('#homeText').focus()"><b>${esc(d.title)}</b> · ${esc(d.tag)}</button>`).join("")}</div></div>
+    <div class="chips">${S.demo_jobs.map((d,i)=>`<button class="chip" onclick="$('#homeText').value=S.demo_jobs[${i}].text;$('#homeText').focus()"><b>${esc(d.title)}</b> · ${esc(d.tag)}</button>`).join("")}</div>
+    ${S.jobs.length<2?`<div class="hint"><i class="bi bi-lightbulb"></i><span><b>New here?</b> Pick a suggestion, press Enter, then <b>Looks right, start</b>. Approve what it asks for, then press <b>Next day</b> (bottom left) a few times to watch it handle replies, delays and price changes over a week.</span></div>`:""}</div>
     <div class="home-grid">
       <div class="card"><div class="list-h"><h3>Needs you</h3><span class="status need" style="margin-left:auto">${need.length}</span></div>
         ${need.map(a=>approvalLi(a)).join("")||`<div class="empty">Nothing waiting on you.</div>`}</div>
@@ -376,10 +383,10 @@ function outcomeText(j){const by=k=>j.steps.find(s=>s.skill===k);const v=by("_ve
   const wd=by("_watch_delivery"); if(wd?.result?.data?.expected){const w=wd.result.data;const pc=(j.open_conflicts||[]).find(c=>/after the order/.test(c.summary||""));const tail=pc?` <br><span style="font-size:.8em">But ${esc(pc.summary.replace(/ after the order was issued/,""))} after the order. Your reply is waiting.</span>`:"";return (w.slack_days<0?`Ordered from ${esc(w.vendor)}, but it's now expected ${esc(w.expected)}: <em>${-w.slack_days} days late</em> for ${esc(w.needed)}. Expedite request drafted.`:`Ordered from ${esc(w.vendor)}. Expected ${esc(w.expected)}, needed ${esc(w.needed)}: <em>${w.slack_days} days to spare</em>. I'm watching it.`)+tail}
   if(wd?.result?.data?.delivered) return `Delivered. The job is complete.`;
   const pa=by("_propose_award"); if(pa?.status==="waiting"&&pa.result) return esc(pa.result.findings?.[0]?.text||"Holding the order while I wait for an answer.").replace(/until (.*?) answer/,"until <em>$1</em> answer");
-  if(m)return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. Add one under Skills, or tell me how to break the job down.`;
+  if(m)return `I don't have a skill for this job yet, so I <em>stopped instead of guessing</em>. ${S.ai?.provider==="off"?"The AI model is switched off here, so I can only answer questions my built-in rules know. Try one of the suggestions on Home, or build this as a skill under Skills.":"Add one under Skills, or tell me how to break the job down."}`;
   if(v?.result?.data?.recommended){const r=v.result.data.recommended;return `Award to ${esc(r.vendor)} at ${money(r.true_total_usd)}.${j.open_conflicts.length?" The cheapest bid was <em>rejected</em> after a conflict check.":""}`}
   if(v?.status==="blocked")return `No vendor passes spec, schedule and budget. <em>Re-bid or relax a constraint.</em>`;
-  if(t?.result){const o=t.result.data.still_open||[];return o.length?`Waiting on <em>${o.join(", ")}</em>. I'll update the log as replies arrive and chase again if a vendor stays silent.`:"Every chased submittal has arrived. The log is up to date."}
+  if(t?.result){const o=t.result.data.still_open||[],dc=t.result.data.declined||[];const dn=dc.length?` <br><span style="font-size:.8em">You chose not to chase ${dc.join(", ")}, so I left ${dc.length>1?"them":"it"} alone.</span>`:"";return (o.length?`Waiting on <em>${o.join(", ")}</em>. I'll update the log as replies arrive and chase again if a vendor stays silent.`:"Every chased submittal has arrived. The log is up to date.")+dn}
   return null;}
 
 async function job(){
@@ -511,13 +518,14 @@ async function approvals(){
   $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Approvals</h1><p>Everything irreversible waits here, and on your phone, until you say yes.</p></div></div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start">
    <div>${S.pending.map(a=>{const p=a.payload,m=!!p.body;return `<div class="card" style="margin-bottom:14px"><div class="list-h"><div class="ic r li" style="padding:0;border:0;cursor:default"><div class="ic r"><i class="bi ${(AK[a.kind]||["bi-hand-index"])[0]}"></i></div></div>
-     <div style="margin-left:10px;min-width:0"><div style="font-weight:600">${alabel(a)}</div><div class="muted" style="font-size:12.5px">${a.kind==="issue_purchase_order"?"Based on "+esc(p.source):asub(a)} · <a href="#/job/${a.job_id}" style="border-bottom:1px dotted">${a.job_id}</a></div></div></div>
+     <div style="margin-left:10px;min-width:0"><div style="font-weight:600">${alabel(a)}${a.escalated_to?` <span class="tag r" style="margin-left:6px"><i class="bi bi-arrow-up-right-circle"></i> Escalated to ${esc(a.escalated_to)}</span>`:""}</div><div class="muted" style="font-size:12.5px">${a.kind==="issue_purchase_order"?"Based on "+esc(p.source):asub(a)} · <a href="#/job/${a.job_id}" style="border-bottom:1px dotted">${a.job_id}</a></div></div></div>
      ${m?`<div style="padding:14px 18px"><div class="mail" style="margin:0">${esc(p.body)}</div></div>`:a.kind==="save_skill"?`<div style="padding:14px 18px" class="muted">${esc(p.description)}</div>`:""}
      <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="decide('${a.id}',false)">Decline</button><button class="btn redb" onclick="decide('${a.id}',true)">Approve</button></div></div>`}).join("")||`<div class="card empty">All caught up. Nothing is waiting on you.</div>`}
    ${S.history.length?`<div class="caps" style="margin:26px 0 10px">Recently decided</div><div class="card">${S.history.slice().reverse().map(a=>`<div class="li" style="cursor:default"><div class="ic"><i class="bi ${a.status==="executed"?"bi-check2":"bi-x"}"></i></div><div><div class="t">${esc(a.payload.subject||a.payload.title||"PO to "+a.payload.vendor)}</div><div class="s">${a.status==="executed"?"Approved and done":"Declined"} · ${esc(a.by||"")}</div></div></div>`).join("")}</div>`:""}</div>
    <div><div class="caps" style="margin-bottom:10px;text-align:center">Same approvals, on your phone</div><div class="phone"><div class="screen"><div class="wa"><div class="a">C</div><div><b>Clerk of Works</b><div style="font-size:11px;opacity:.7">Project Alpha · mock WhatsApp</div></div></div>
-     <div class="chat">${S.history.map(a=>`<div class="b me"><b>${a.status==="executed"?"Yes":"No"}</b> · <span style="color:#54656f">${esc((a.payload.subject||a.payload.title||"PO to "+a.payload.vendor).replace("Overdue submittal ",""))}</span></div>`).join("")}${S.pending.map(a=>{const p=a.payload;return `<div class="b"><b>${{send_email:"May I send this email?",send_rfi:"May I ask this vendor?",issue_purchase_order:"May I issue this PO?",save_skill:"May I save a new skill?"}[a.kind]||"May I?"}</b><br>${alabel(a)}<div class="qr"><span onclick="decide('${a.id}',true)">Approve</span><span onclick="decide('${a.id}',false)">Decline</span></div></div>`}).join("")||`<div class="b">All caught up.</div>`}</div></div></div></div>
+     <div class="chat">${S.history.map(a=>`<div class="b me"><b>${a.status==="executed"?"Yes":"No"}</b> · <span style="color:#54656f">${esc((a.payload.subject||a.payload.title||"PO to "+a.payload.vendor).replace("Overdue submittal ",""))}</span></div>`).join("")}${(()=>{const ap=S.approvers||{};return ap.on_leave_until>=S.day?`<div class="sys"><i class="bi bi-airplane"></i> ${esc(ap.primary)} is on leave until day ${ap.on_leave_until}. Approvals waiting over a day go to ${esc(ap.backup)}.</div>`:""})()}${S.pending.map(a=>{const p=a.payload;return `<div class="b ${a.escalated_to?"escb":""}">${a.escalated_to?`<div class="et"><i class="bi bi-arrow-up-right-circle"></i> Escalated to ${esc(a.escalated_to)}</div>`:""}<b>${{send_email:"May I send this email?",send_rfi:"May I ask this vendor?",issue_purchase_order:"May I issue this PO?",save_skill:"May I save a new skill?"}[a.kind]||"May I?"}</b><br>${alabel(a)}<div class="qr"><span onclick="decide('${a.id}',true)">Approve</span><span onclick="decide('${a.id}',false)">Decline</span></div></div>`}).join("")||`<div class="b">All caught up.</div>`}</div></div></div></div>
   </div></div>`;
+  const ch=document.querySelector(".phone .chat"); if(ch) ch.scrollTop=ch.scrollHeight;
 }
 
 /* REPORT */
@@ -525,8 +533,13 @@ async function report(){
   const r=await api("/api/report");
   const col=(t,it,c="")=>`<div class="${c}"><div class="caps ${c?"red":""}">${t}</div><ul>${it.length?it.map(x=>`<li>${esc(x)}</li>`).join(""):`<li class="muted">Nothing</li>`}</ul></div>`;
   window._rep=r;
+  const act=S.jobs.filter(j=>!["done","cancelled","awaiting_brief_confirmation"].includes(j.status));
+  const needN=S.jobs.reduce((n,j)=>n+j.approvals+j.conflicts,0), risk=r.jobs.filter(j=>j.blockers.some(b=>!/^(Approval needed|Waiting on)/.test(b))).length, doneN=S.jobs.filter(j=>j.status==="done").length;
+  const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+  const head=r.jobs.length?`<div class="mcard ink" style="margin-bottom:22px"><div class="hd">Day ${S.day} at a glance</div><div class="bd outcome">${plural(act.length,"job","jobs")} moving${doneN?`, ${doneN} done`:""}. ${needN?`<em>${plural(needN,"thing needs","things need")} you</em>`:"Nothing needs you"}. ${risk?`<em>${plural(risk,"job is","jobs are")} blocked</em> by something outside your inbox.`:"Nothing else is blocked."}</div>
+    <div class="glance">${r.jobs.map(j=>`<a href="#/job/${j.job_id}"><span class="dot ${j.blockers.some(b=>!/^(Approval needed|Waiting on)/.test(b))?"r":j.status==="done"?"g":""}"></span>${esc(j.job.length>60?j.job.slice(0,58)+"…":j.job)}<span class="nx">${esc(j.blockers[0]||j.next_24h[0]||"Done")}</span></a>`).join("")}</div></div>`:"";
   $("#main").innerHTML=`<div class="page fadein"><div class="ph"><div><h1>Morning report</h1><p>Day ${S.day} · ${$("#date").textContent}. Done, blockers, next 24 hours and learnings for every job.</p></div><button class="btn ink" style="margin-left:auto" id="readBtn" onclick="readReport()"><i class="bi bi-volume-up"></i>Read aloud</button></div>
-  ${r.jobs.map(j=>`<div class="card" style="margin-bottom:16px"><div class="list-h" style="cursor:pointer" onclick="nav('#/job/${j.job_id}')"><h3 style="flex:1;min-width:0">${esc(j.job)}</h3>${badge(j.status)}</div>
+  ${head}${r.jobs.map(j=>`<div class="card" style="margin-bottom:16px"><div class="list-h" style="cursor:pointer" onclick="nav('#/job/${j.job_id}')"><h3 style="flex:1;min-width:0">${esc(j.job)}</h3>${badge(j.status)}</div>
    <div class="rep">${col("Done",j.done)}${col("Blockers",j.blockers,j.blockers.length?"blk":"")}${col("Next 24 hours",j.next_24h)}${col("Learnings",j.learnings)}</div></div>`).join("")||`<div class="card empty">No jobs yet.</div>`}</div>`;
 }
 
@@ -563,7 +576,9 @@ async function runWhatIf(jid){
   if(!Object.keys(body).length){ toast("Change a date, budget or vendor first"); return; }
   const r=await post(`/api/jobs/${jid}/whatif`,body);
   $("#wiRes").innerHTML=`<div class="wres fadein"><div class="caps">${esc(r.changes.join(" · "))}</div><div class="big" style="margin-top:6px">${esc(r.verdict)}</div>
-   ${r.vendors.map(v=>`<div class="row"><span>${esc(v.vendor.replace(" (sample)",""))}</span><span class="${v.changed?"chg":"muted"}">${esc(v.after)}</span></div>`).join("")}
+   ${(()=>{const mx=Math.max(1,...r.vendors.map(v=>Math.max(v.before_usd||0,v.true_total_usd||0,v.budget_usd||0)));const W=x=>x?`${Math.round(100*x/mx)}%`:"0";const bud=r.vendors.find(v=>v.budget_usd)?.budget_usd;
+     return r.vendors.map(v=>{const out=v.after==="left out",ok=v.after==="eligible",win=r.after&&r.after.vendor===v.vendor;return `<div class="wv"><div class="row" style="border:0;padding:0"><span>${esc(v.vendor.replace(" (sample)",""))}${win?' <b class="red">· pick</b>':""}</span><span class="${v.changed?"chg":"muted"}">${esc(out?"left out":ok?money(v.true_total_usd):v.after)}</span></div>
+       <div class="bars">${bud?`<i class="bud" style="left:${W(bud)}" title="Budget"></i>`:""}<div class="b0" style="width:${W(v.before_usd)}"></div><div class="b1 ${out?"x":ok?"":"no"} ${win?"win":""}" style="width:${out?0:W(v.true_total_usd)}"></div></div></div>`}).join("")+`<div class="muted" style="font-size:11px;margin-top:6px"><span class="lg b0"></span>before <span class="lg b1"></span>after${bud?' <span class="lg bud"></span>budget':""}</div>`})()}
    <div class="muted" style="font-size:11.5px;margin-top:8px">${esc(r.note)}</div></div>`;
 }
 async function showState(jid){ const st=await api(`/api/jobs/${jid}/state`);

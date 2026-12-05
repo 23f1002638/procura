@@ -27,6 +27,8 @@ DEMO_JOBS = [
      "text": "Get the 480 V switchgear package for Project Alpha ordered by 2027-03-15 within budget"},
     {"id": "C", "title": "Crane clash", "tag": "Never built for",
      "text": "Which deliveries next week clash with the crane schedule?"},
+    {"id": "D", "title": "Open submittals with a PO", "tag": "Answered from the tables",
+     "text": "Which submittals are still open for vendors who also have a purchase order?"},
 ]
 
 

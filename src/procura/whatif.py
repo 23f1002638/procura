@@ -57,7 +57,8 @@ def simulate(engine, jid: str, changes: dict) -> dict:
         before = "eligible" if not b["why_not"] else "; ".join(b["why_not"])
         after = "eligible" if not s["why_not"] else "; ".join(s["why_not"])
         rows.append({"vendor": v, "before": before, "after": after, "changed": before != after,
-                     "true_total_usd": s["true_total_usd"]})
+                     "true_total_usd": s["true_total_usd"], "before_usd": b.get("true_total_usd"),
+                     "budget_usd": pkg.get("budget_usd")})
     bp, sp = base["pick"], scen["pick"]
     if (bp or {}).get("vendor") == (sp or {}).get("vendor"):
         verdict = f"No change: still {sp['vendor']} at ${sp['true_total_usd']:,}." if sp else "No change: still no vendor passes."
