@@ -48,3 +48,24 @@ def test_auto_rfi_still_holds_po_for_a_person(e):
         e.run(jid)
     po = [a for a in e.store.actions(jid) if a["kind"] == "issue_purchase_order"]
     assert po and po[0]["status"] == "pending_approval"
+
+
+def test_making_a_rule_automatic_needs_a_second_person(e):
+    policy.request_auto(e.store, "send_email", "PM")
+    assert policy.get(e.store)["send_email"] == "ask"            # nothing changes yet
+    with pytest.raises(ValueError):
+        policy.decide_request(e.store, "send_email", "PM", True)  # can't approve your own request
+    policy.decide_request(e.store, "send_email", "Deputy PM", True)
+    assert policy.get(e.store)["send_email"] == "auto"
+    policy.set_ask(e.store, "send_email")                        # back to ask is instant
+    assert policy.get(e.store)["send_email"] == "ask"
+
+
+def test_unanswered_questions_are_grouped_into_suggested_skills(e):
+    from procura.insights import groups
+    for q in ["Which crane operators are certified for night lifts?",
+              "List crane operators certified for night lifts",
+              "What is the weather forecast for the pour?"]:
+        e.start_job(q)
+    g = groups(e.store)
+    assert g[0]["count"] == 2 and g[0]["suggest"] and g[1]["count"] == 1

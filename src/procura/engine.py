@@ -45,7 +45,14 @@ class Engine:
         self.store.log("planner", "plan_made", {"steps": [s["skill"] for s in steps]}, jid)
         self.store.snapshot_plan(jid, "Initial plan")
         self.store.set_job(jid, status="awaiting_brief_confirmation")
+        if [s["skill"] for s in steps] == ["_missing_skill"]:
+            self._note_unanswered(jid, text, "no skill covers it")
         return self.status(jid)
+
+    def _note_unanswered(self, jid: str, text: str, why: str):
+        """Feedback mining: remember what people asked that I couldn't do, so it can become a skill."""
+        from .insights import note
+        note(self.store, text, why, jid, self.store.job(jid)["sim_day"])
 
     def cancel_job(self, jid: str, reason: str = "The plan wasn't right") -> dict:
         if self.store.job(jid)["status"] != "awaiting_brief_confirmation":
@@ -54,6 +61,8 @@ class Engine:
         for a in self.store.actions(jid, "pending_approval"):
             self.store.set_action(a["id"], status="superseded")
         self.store.log("human", "job_cancelled", {"reason": reason}, jid)
+        if [s["skill"] for s in self.store.steps(jid)] != ["_missing_skill"]:
+            self._note_unanswered(jid, self.store.job(jid)["text"], "you said my plan wasn't right")
         return self.status(jid)
 
     def confirm_brief(self, jid: str) -> dict:

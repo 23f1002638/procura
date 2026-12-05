@@ -110,7 +110,11 @@ def state():
     history = [{"id": a["id"], "kind": a["kind"], "status": a["status"], "payload": a["payload"],
                 "by": a["approved_by"]} for a in e.store.actions() if a["status"] in ("executed", "rejected")]
     from . import llm
-    return {"ai": {"provider": llm.provider(), "model": llm.model_name()}, "approvers": e.store.get_setting("approvers", {}), "project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
+    from . import policy
+    from .insights import groups
+    rreq = [{"kind": k, "label": policy.RULES[k]["label"], **v} for k, v in policy.requests(e.store).items()]
+    return {"rule_requests": rreq, "unanswered": sum(g["count"] for g in groups(e.store)),
+            "ai": {"provider": llm.provider(), "model": llm.model_name()}, "approvers": e.store.get_setting("approvers", {}), "project": e.project.meta["name"], "day": d, "date": e.project.today(d).isoformat(),
             "jobs": jobs, "pending": pending, "history": history[-8:], "demo_jobs": DEMO_JOBS}
 
 
@@ -298,12 +302,37 @@ class Mode(BaseModel):
 
 @app.put("/api/policies/{kind}")
 def put_policy(kind: str, body: Mode):
+    """Ask → instant. Automatic → only a request; a second person must approve it."""
     from . import policy
     try:
-        policy.set_mode(S.engine.store, kind, body.mode)
+        if body.mode == "auto":
+            policy.request_auto(S.engine.store, kind, "PM", day())
+        else:
+            policy.set_ask(S.engine.store, kind)
     except ValueError as ex:
         raise HTTPException(400, str(ex))
     return policy.describe(S.engine.store)
+
+
+class RuleDecision(BaseModel):
+    approve: bool
+    approver: str = "Deputy PM"
+
+
+@app.post("/api/policies/{kind}/decide")
+def decide_policy(kind: str, body: RuleDecision):
+    from . import policy
+    try:
+        policy.decide_request(S.engine.store, kind, body.approver, body.approve)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    return policy.describe(S.engine.store)
+
+
+@app.get("/api/insights")
+def insights():
+    from .insights import groups
+    return groups(S.engine.store)
 
 
 @app.get("/api/report")
