@@ -1,0 +1,10 @@
+.git
+.venv*
+.env
+*.db
+*.db.skills
+*.outbox.jsonl
+Claude outputs
+__pycache__
+.pytest_cache
+data/*/extracted

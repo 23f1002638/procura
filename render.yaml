@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: clerk-of-works
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/state
+    envVars:
+      - key: PROCURA_LLM
+        value: "off"
+      - key: PROCURA_OFFLINE
+        value: "1"
