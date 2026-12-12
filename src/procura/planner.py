@@ -7,8 +7,6 @@ If no skill fits, the plan says so honestly instead of guessing.
 """
 from __future__ import annotations
 
-import json
-import os
 import re
 
 from .registry import Registry

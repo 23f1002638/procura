@@ -14,8 +14,6 @@ Building blocks:
 from __future__ import annotations
 
 import csv
-import json
-import os
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -186,7 +184,8 @@ def compose_offline(text: str, root: Path) -> list[dict] | None:
             da = [c for c in T[a]["columns"] if DATE.match(T[a]["rows"][0].get(c, ""))]
             db = [c for c in T[b]["columns"] if DATE.match(T[b]["rows"][0].get(c, ""))]
             if da and db:
-                pick = lambda cols, hint: next((c for c in cols if re.search(hint, c)), cols[0])
+                def pick(cols, hint):
+                    return next((c for c in cols if re.search(hint, c)), cols[0])
                 left = pick(da, r"deliver|arriv|due")
                 right = pick(db, r"start" if re.search(r"start|begin", text, re.I) else r"finish|end|due")
                 cmp = "after" if m.group(1).lower() in ("after", "later than") else "before"

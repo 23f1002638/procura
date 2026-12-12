@@ -65,6 +65,8 @@ def decide_request(store, kind: str, approver: str, approve: bool) -> dict:
     req = reqs.get(kind)
     if not req:
         raise ValueError("no pending request for this rule")
+    if not approver or not approver.strip():
+        raise ValueError("an approver name is required")
     if approver.strip().lower() == req["by"].strip().lower():
         raise ValueError("the person who asked can't approve their own request")
     reqs.pop(kind)

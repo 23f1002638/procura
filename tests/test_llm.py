@@ -1,6 +1,5 @@
 """Procura talking to a local model (Ollama), tested against a pretend Ollama server."""
 import json
-import os
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path

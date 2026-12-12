@@ -4,6 +4,7 @@ Run:  procura ui        -> http://localhost:8501
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -45,12 +46,27 @@ class _State:
         self.engine = self._new()
 
     def reset(self):
-        self.db = str(ROOT / f"ui-{int(time.time() * 1000)}.db")
+        # a fresh database next to the current one, so PROCURA_DB=/data/x.db keeps resets on that volume
+        self.db = str(Path(self.db).resolve().parent / f"ui-{int(time.time() * 1000)}.db")
         self.engine = self._new()
 
 
 S = _State()
 app = FastAPI(title="Clerk of Works")
+_api_lock = asyncio.Lock()
+
+
+@app.middleware("http")
+async def _one_write_at_a_time(request, call_next):
+    """The engine and its SQLite store are shared by every request. FastAPI runs sync
+    endpoints on a thread pool, so two clicks at once could interleave half-finished
+    writes (or approve the same action twice). Serialise API calls; static files skip the lock."""
+    if not request.url.path.startswith("/api"):
+        return await call_next(request)
+    async with _api_lock:
+        return await call_next(request)
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -287,7 +303,7 @@ def create_skill(body: NewSkill):
     try:
         return S.engine.save_skill(body.model_dump(), created_by="pm")
     except ValueError as ex:
-        raise HTTPException(400, str(ex))
+        raise HTTPException(400, str(ex)) from ex
 
 
 @app.get("/api/policies")
@@ -310,7 +326,7 @@ def put_policy(kind: str, body: Mode):
         else:
             policy.set_ask(S.engine.store, kind)
     except ValueError as ex:
-        raise HTTPException(400, str(ex))
+        raise HTTPException(400, str(ex)) from ex
     return policy.describe(S.engine.store)
 
 
@@ -325,7 +341,7 @@ def decide_policy(kind: str, body: RuleDecision):
     try:
         policy.decide_request(S.engine.store, kind, body.approver, body.approve)
     except ValueError as ex:
-        raise HTTPException(400, str(ex))
+        raise HTTPException(400, str(ex)) from ex
     return policy.describe(S.engine.store)
 
 

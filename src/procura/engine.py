@@ -297,7 +297,7 @@ class Engine:
             slug = v.split(" (")[0].lower().replace(" ", "")
             draft = {"idem_key": f"rfi:{ctx.job_id}:{v}:{','.join(x['req'] for x in info['failing_items'])}",
                      "to": f"sales@{slug}-sample.test", "vendor": v,
-                     "subject": f"RFI: can your switchgear quote meet the spec?",
+                     "subject": "RFI: can your switchgear quote meet the spec?",
                      "body": (f"Hello,\n\nYour quote ({info['file']}) is our lowest price, but it does not meet these "
                               f"mandatory requirements:\n{asks}\n\nCan you offer a compliant option? If so, please "
                               "confirm the rating and any price or delivery change.\n\nThanks,\nProject Alpha team"),
@@ -429,7 +429,7 @@ class Engine:
             amt = po.get("amount_usd")
             slug = v.split(" (")[0].lower().replace(" ", "")
             draft = {"idem_key": f"pricehold:{jid}:{v}:{day}", "to": f"sales@{slug}-sample.test", "vendor": v,
-                     "subject": f"Re: price change on our purchase order",
+                     "subject": "Re: price change on our purchase order",
                      "body": (f"Hello,\n\nWe received your notice of a ${delta:+,} change. Our purchase order was issued and "
                               f"accepted at ${amt:,}, so we expect you to honour that price. Please confirm.\n\n"
                               f"Thanks,\nProject Alpha team") if amt else

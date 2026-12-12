@@ -130,6 +130,7 @@ class Store:
         self.path = str(path)
         self.db = sqlite3.connect(self.path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA busy_timeout = 5000")
         self.db.executescript(SCHEMA)
         self.db.commit()
 

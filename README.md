@@ -1,5 +1,7 @@
 # Clerk of Works
 
+![CI](https://github.com/23f1002638/procura/actions/workflows/ci.yml/badge.svg)
+
 **A general-purpose construction job agent, built for Kaya AI's Grand Challenge (Track 01: Amber General Intelligence).**
 
 Give Clerk of Works a job in plain English. It plans the steps, gathers context, calls specialist agents, checks their work against each other, asks a human before anything irreversible, keeps going over days, and reports every morning on what's done, what's blocked and what's next.
@@ -163,11 +165,20 @@ src/procura/
   store.py              SQLite job state, actions (idempotent), conflicts, events, ledger
   planner.py            LLM planner + offline fallback; says honestly when no skill fits
   engine.py             the conductor loop, approvals, events, restart-safe
+  registry.py           loads skills/*.yaml plus skills learned per database
+  recipes.py            safe table recipes (load/join/filter/compare) for questions no skill covers
+  extract.py            PDF reading (PyMuPDF) with page-quote verification
+  policy.py             approval rules: PO always asks, two-person rule for "automatic"
+  whatif.py             what-if comparisons (price, date, spec changes)
+  insights.py           groups unanswered questions so the team sees what to build next
+  llm.py, meter.py      model client (Ollama / Claude / off) and cost meter
   specialists/          the specialist functions (maths in code)
   report.py             daily report
-  mcp_server.py         MCP server
+  ui.py, static/        FastAPI JSON API + single-page workspace (API calls serialised)
+  mcp_server.py         MCP server (10 tools)
   cli.py, demo.py       command line + scripted demo
-tests/                  behaviour tests
+tests/                  55 behaviour tests (pytest), run by GitHub Actions on every push
+.github/workflows/      CI: ruff + pytest on Python 3.10 and 3.12, offline (no key needed)
 ```
 
 ## Evaluation
@@ -189,7 +200,7 @@ to a human because the offline rules could not read some labels; see [`evals/REP
 - AI model: a free local model via Ollama (default `qwen2.5:3b`), or Claude if an API key is set, or none (built-in rules).
 - Document extraction: Claude (same model) when a key is set; offline rules otherwise. Checks and maths are always code.
 - Specialists: deterministic code.
-- Cost and time per job: to be measured and reported here before submission.
+- Cost and time per job (offline rules, measured by `procura eval`): median 0.17 s per job, 0 LLM calls, $0.00. See [`evals/REPORT.md`](evals/REPORT.md).
 
 ## Data
 
@@ -202,4 +213,5 @@ Working: PDF extraction with page-level evidence checks.
 Working: vendor replies update a live submittal log (received / promised / replied); silent vendors get one second reminder (with approval).
 Working: job workspace with mock WhatsApp approvals (`procura ui`).
 Working: evaluation harness with generated cases, cost meter.
+Working: approval rules with a two-person rule; concurrent API calls serialised so a double-click never executes an action twice (tested).
 Next: run the evaluation with Claude (API key) and compare to the offline rules.

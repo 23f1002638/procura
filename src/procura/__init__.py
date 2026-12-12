@@ -3,7 +3,7 @@ import os as _os
 from pathlib import Path as _Path
 
 
-def _load_env(path=_Path(__file__).resolve().parents[2] / ".env"):
+def _load_env(path=_Path(__file__).resolve().parents[2] / ".env"):  # noqa: B008 (evaluated once, on purpose)
     """Reads KEY=value lines from .env (if present) without overriding variables already set."""
     if not path.exists():
         return
