@@ -10,6 +10,72 @@ Give Clerk of Works a job in plain English. It plans the steps, gathers context,
 
 > All project data in `data/project_alpha` is synthetic and made for this hackathon. No real vendors, prices or people.
 
+## Results at a glance
+
+| What we measured (60 generated cases, 180 PDF quotes, offline rules, no API key) | Result |
+| --- | --- |
+| Wrong supplier awarded with confidence | **0 / 60** |
+| Standard cases decided correctly | **30 / 30** |
+| Hard cases (unfamiliar wording): correct / safely handed to a human | **16 / 14** |
+| Citations whose quoted text is really on the cited page | **739 / 739** |
+| Irreversible actions taken without approval | **0** |
+| Duplicate sends across 5 forced restarts | **0** |
+| Simultaneous approvals of one action executed | **exactly once** (tested) |
+| Cost per job / median time per job | **$0.00 / 0.17 s** |
+
+Full method and numbers: [`evals/REPORT.md`](evals/REPORT.md). Reproduce with `procura eval`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    PM([Project manager<br/>web app · WhatsApp mock · voice]) -->|plain-English job| P[Planner<br/>rules or local LLM]
+    Amber([Amber / any MCP client]) -->|10 MCP tools| P
+    P -->|plan of registered skills only| E[Engine<br/>conductor loop]
+    R[(Skill registry<br/>skills/*.yaml + learned)] --> P
+    E --> S[Specialists<br/>bids · spec · schedule · replies<br/>maths in code]
+    E --> X[PDF extraction<br/>every value page-verified]
+    E --> RC[Recipes<br/>safe load/join/compare<br/>for new questions]
+    S & X & RC --> V{Verify<br/>cross-check}
+    V -->|disagreement| C[Conflict ticket]
+    V -->|irreversible?| POL{Policy<br/>PO always asks<br/>two-person rule}
+    POL -->|ask| A[Approval inbox]
+    A -->|approved once,<br/>idempotency key| ACT[Act: email · RFI · PO]
+    E <--> DB[(SQLite: jobs, steps, actions,<br/>decisions v1→v2, events, ledger)]
+    EV([Events: replies, slips,<br/>price change, restart]) --> E
+```
+
+## Design decisions
+
+| Decision | Why | Trade-off we accepted |
+| --- | --- | --- |
+| The LLM plans and reads; **code decides and does the maths** | A model can misread; it must never mis-add or mis-award | Fewer "clever" free-form answers |
+| **Every extracted value must appear word for word on its cited page** | Makes hallucinated evidence impossible to pass through | Some real values get flagged and go to a human |
+| **Escalate instead of guess** below 0.7 confidence | A wrong $300,000 order is worse than a slow one | More questions to the PM in hard cases (14/30) |
+| New questions are answered with **recipes as data**, never generated code | Safe to run, auditable, saveable as a skill | Limited to the building blocks provided |
+| **Idempotency key per action** + state saved after every step | Restarts and double-clicks never repeat a send | A little more bookkeeping in the store |
+| Purchase orders **locked to "ask"** in the engine, not the UI | Policy can't be bypassed through the API or MCP | No fully hands-off ordering, by design |
+| Runs on a **free local model** (Ollama) or no model at all | Zero cost; project data never leaves the machine | Smaller model than a cloud API |
+
+## Known limitations (and what we'd do next)
+
+- **Hard-tier precision:** on unfamiliar wording the offline rules over-flag spec failures (40% precision) and late deliveries (72%). They never under-flag, so nothing unsafe gets through, but the PM sees false alarms. Next: run the same eval with a stronger model reading the PDFs and publish the comparison.
+- **Reply classifier:** 24/24 on replies written alongside the rules; a held-out set written by someone else is the fair test.
+- **Single-process server:** API calls are serialised for safety, which is right for a site team but not for hundreds of concurrent users. Next: Postgres with row-level locking.
+- **Simulated integrations:** mailbox, WhatsApp and the scheduler are mocks driven by `data/project_alpha/events`; the interfaces are the same ones a real connector would use.
+
+## Five-minute tour for reviewers
+
+| To see | Look at |
+| --- | --- |
+| The conductor loop, approvals, events, restart safety | `src/procura/engine.py` (`run`, `approve`, `_execute`, `_handle_events`) |
+| How a value is proven against its page | `src/procura/extract.py` |
+| The award rule shared by live jobs and what-ifs | `src/procura/decide.py`, `src/procura/whatif.py` |
+| Policy enforcement (PO lock, two-person rule) | `src/procura/policy.py`, `tests/test_policy.py` |
+| Answering questions it was never built for | `src/procura/recipes.py`, `tests/test_usp.py` |
+| Race-condition and restart tests | `tests/test_hardening.py`, `tests/test_engine.py` |
+| Evaluation harness and answer keys | `src/procura/evals/`, `evals/REPORT.md` |
+
 ## Quick start
 
 ```bash
